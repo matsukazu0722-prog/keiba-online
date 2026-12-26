@@ -61,6 +61,14 @@
     }
     .horse-gallop { animation: horse-gallop 0.2s infinite ease-in-out; }
 
+    @keyframes horse-rocket {
+      0%, 100% { transform: translateY(0px) scaleX(1.15); }
+      50% { transform: translateY(-5px) scaleX(1.22); }
+    }
+    .horse-rocket { animation: horse-rocket 0.12s infinite ease-in-out; }
+
+    .horse-back { transform: scaleX(-1); filter: drop-shadow(0 0 8px rgba(244, 63, 94, 0.9)); }
+
     .horse-sprite {
       filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75));
     }
@@ -109,6 +117,10 @@
             <button id="openGuideBtn" type="button"
               class="ml-1 px-2 py-0.5 rounded-full bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-sky-200 tracking-normal text-[11px] cursor-pointer">
               ？ 初めてガイド
+            </button>
+            <button id="openResultBtn" type="button"
+              class="px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 tracking-normal text-[11px] cursor-pointer">
+              結果発表を見る
             </button>
           </div>
           <div class="flex flex-wrap items-baseline gap-2 sm:gap-3">
@@ -177,7 +189,7 @@
     <section class="newspaper-border rounded-2xl bg-[#11161f] overflow-hidden">
       <div class="px-3 sm:px-4 py-2 bg-[#0c1017] border-b border-white/10 flex items-center justify-between text-[11px] sm:text-xs">
         <div class="flex items-center gap-2 font-bold tracking-wider text-amber-200">
-          <span>LIVE TRACK</span>
+          <span>CHAOS LIVE TRACK</span>
           <span id="trackConditionText" class="text-slate-400 font-normal">芝・良 / 中距離</span>
         </div>
         <span class="text-amber-300 font-bold">GOAL ▶</span>
@@ -203,7 +215,6 @@
       </section>
 
       <aside class="xl:col-span-4 space-y-3 sm:space-y-4">
-        <!-- PC向けマークシート -->
         <div class="hidden xl:block newspaper-border rounded-2xl bg-[#141a24] p-4 space-y-3">
           <div class="flex items-center justify-between border-b border-white/10 pb-2">
             <h2 class="font-newspaper text-lg font-bold text-amber-200">マークシート投票</h2>
@@ -246,7 +257,6 @@
           </button>
         </div>
 
-        <!-- 自分の賭け一覧（取消可能） -->
         <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
           <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
             <div class="text-xs font-bold text-amber-200">自分の賭け（このR・取消可）</div>
@@ -350,22 +360,20 @@
   <div id="guideModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="newspaper-border rounded-2xl bg-[#141a24] max-w-lg w-full p-5 space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-amber-400/30 pb-2">
-        <h3 class="font-newspaper text-xl font-extrabold text-amber-300">ルール＆券種ガイド</h3>
+        <h3 class="font-newspaper text-xl font-extrabold text-amber-300">ルール＆カオス演出ガイド</h3>
         <button id="closeGuideBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer">閉じる</button>
       </div>
       <div class="space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
-        <p>・<strong>単勝 / 複勝 / 馬連 / 三連複 / 三連単</strong> に対応。</p>
-        <p>・借金上限は <strong>-10,000 pts</strong>。0 pts を割ってもゲームオーバーになりません。</p>
-        <p>・投票中なら「自分の賭け」から <strong>取消</strong> できます。</p>
-        <p>・金額は <strong>-500 / +500</strong> か直接入力（借金枠まで）で指定できます。</p>
-        <p>・同じ名前・ルームで再入室すると残高や進行データが復元されます。</p>
+        <p>・ゴール手前で<strong>引き返す（↩）</strong>、終盤に<strong>ロケット噴射（🚀）</strong>などカオスな展開が起きます。</p>
+        <p>・ラウンド終了後に<strong>結果発表モーダル</strong>が表示され、自分の的中・払戻も確認できます。</p>
+        <p>・借金上限は <strong>-10,000 pts</strong>。投票中の取消や再入室でのデータ復元にも対応。</p>
       </div>
     </div>
   </div>
 
   <!-- 確定着順・払戻・最終結果モーダル -->
-  <div id="resultModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
-    <div class="newspaper-border rounded-2xl bg-[#141a24] max-w-md w-full p-5 space-y-4">
+  <div id="resultModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+    <div class="newspaper-border rounded-2xl bg-[#141a24] max-w-md w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-amber-400/30 pb-2">
         <h3 id="resultModalTitle" class="font-newspaper text-xl font-extrabold text-amber-300">確定着順・払戻</h3>
         <button id="closeResultBtn" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer">閉じる</button>
@@ -373,9 +381,17 @@
       <div id="winnerBannerBox" class="hidden p-3 rounded-xl bg-amber-400/15 border border-amber-400/50 text-amber-200 font-bold text-sm"></div>
       <div id="finishOrderBox" class="space-y-1.5 text-sm"></div>
       <div class="border-t border-white/10 pt-3">
+        <div class="text-xs text-slate-400 mb-1.5">あなたの馬券結果</div>
+        <div id="myResultBetsBox" class="space-y-1.5 text-xs"></div>
+      </div>
+      <div class="border-t border-white/10 pt-3">
         <div class="text-xs text-slate-400 mb-1.5">プレイヤー払戻・残高</div>
         <div id="payoutsBox" class="space-y-1.5 text-xs"></div>
       </div>
+      <button id="modalNextRaceBtn" type="button"
+        class="hidden w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm cursor-pointer">
+        次のラウンドへ進む
+      </button>
       <button id="modalResetSeriesBtn" type="button"
         class="hidden w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm cursor-pointer">
         次のシリーズを始める（全員10,000 pts）
@@ -439,9 +455,10 @@
       trifecta: '三連単',
     };
 
-    function horseSvg(colorHex, running = false) {
+    function horseSvg(colorHex, running = false, stunt = null) {
+      const animClass = stunt === 'rocket' ? 'horse-rocket' : stunt === 'back' ? 'horse-back' : running ? 'horse-gallop' : '';
       return `
-        <svg viewBox="0 0 64 36" class="w-12 sm:w-14 h-7 sm:h-8 shrink-0 horse-sprite ${running ? 'horse-gallop' : ''}" aria-hidden="true">
+        <svg viewBox="0 0 64 36" class="w-12 sm:w-14 h-7 sm:h-8 shrink-0 horse-sprite ${animClass}" aria-hidden="true">
           <path d="M12 22 L18 14 L34 12 L46 14 L54 10 L59 13 L53 18 L48 22 L52 33 L47 33 L43 24 L35 24 L37 33 L32 33 L29 24 L20 24 L15 33 L10 33 L15 23 L7 25 L6 21 Z"
                 fill="${colorHex}" stroke="#090c10" stroke-width="1.6" stroke-linejoin="round" />
           <circle cx="49" cy="14" r="1.6" fill="#fff" />
@@ -453,10 +470,12 @@
       const id = Number(horse.id) || 1;
       const hex = WAKU_HEX[id] || '#f5c451';
       const safeName = String(horse.name || '').replace(/"/g, '"');
+      const stunt = horse.stunt || null;
+      const animClass = stunt === 'rocket' ? 'horse-rocket' : stunt === 'back' ? 'horse-back' : running ? 'horse-gallop' : '';
       return `
         <img src="/horse-${id}.png" alt="${safeName}"
-             class="h-8 sm:h-10 w-auto max-w-[78px] sm:max-w-[104px] object-contain shrink-0 horse-sprite ${running ? 'horse-gallop' : ''}"
-             onerror="this.outerHTML = horseSvg('${hex}', ${running});" />
+             class="h-8 sm:h-10 w-auto max-w-[78px] sm:max-w-[104px] object-contain shrink-0 horse-sprite ${animClass}"
+             onerror="this.outerHTML = horseSvg('${hex}', ${running}, ${stunt ? `'${stunt}'` : 'null'});" />
       `;
     }
 
@@ -557,16 +576,75 @@
       socket.emit('bet:cancel', { betId });
     };
 
+    function populateResultModal(state, isFinished) {
+      const { maxRounds = 5, race, payouts = [], winners = [] } = state;
+      const horses = race?.horses || [];
+
+      $('resultModalTitle').textContent = isFinished
+        ? `最終結果（全${maxRounds}R終了）`
+        : `第${race.raceNo}R 結果発表`;
+
+      if (isFinished && winners.length > 0) {
+        $('winnerBannerBox').classList.remove('hidden');
+        $('winnerBannerBox').textContent = `🏆 優勝：${winners.map((w) => `${w.name}（${Number(w.money).toLocaleString()} pts）`).join(' / ')}`;
+        $('modalResetSeriesBtn').classList.remove('hidden');
+        $('modalNextRaceBtn').classList.add('hidden');
+      } else {
+        $('winnerBannerBox').classList.add('hidden');
+        $('modalResetSeriesBtn').classList.add('hidden');
+        $('modalNextRaceBtn').classList.toggle('hidden', state.phase !== 'result');
+      }
+
+      const order = race.finishOrder || [];
+      $('finishOrderBox').innerHTML = order.slice(0, 3).map((horseId, idx) => {
+        const h = horses.find((x) => x.id === horseId);
+        return `
+          <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-black/35 border border-white/10">
+            <span class="font-mono-num font-black text-amber-300">${idx + 1}着</span>
+            <span class="font-bold">${horseId}番 ${h ? h.name : ''}</span>
+            <span class="font-mono-num text-xs text-slate-400">単 ${h?.odds?.win ?? '-'}倍</span>
+          </div>
+        `;
+      }).join('');
+
+      const myBets = (race.bets || []).filter((b) => b.playerId === socket.id);
+      if (myBets.length === 0) {
+        $('myResultBetsBox').innerHTML = '<div class="text-slate-500">このラウンドの投票はありません</div>';
+      } else {
+        $('myResultBetsBox').innerHTML = myBets.map((b) => {
+          const label = BET_TYPE_LABEL[b.type] || b.type;
+          const target = Array.isArray(b.horses) ? b.horses.join(b.type === 'trifecta' ? '→' : '-') + '番' : `${b.horseId}番`;
+          const won = Boolean(b.won);
+          return `
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/25 border ${won ? 'border-emerald-400/50' : 'border-white/10'}">
+              <span>${label} ${target}（賭 ${Number(b.amount).toLocaleString()}）</span>
+              <span class="font-mono-num font-bold ${won ? 'text-emerald-300' : 'text-rose-300'}">
+                ${won ? `的中 +${Number(b.payout || 0).toLocaleString()}` : '不的中'}
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      $('payoutsBox').innerHTML = payouts.map((p) => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/25 border border-white/10">
+          <span>${p.name}</span>
+          <span class="font-mono-num ${p.won > 0 ? 'text-emerald-300 font-bold' : 'text-rose-300'}">
+            ${p.won > 0 ? `+${Number(p.won).toLocaleString()}` : `-${Number(p.lost || 0).toLocaleString()}`} pts（残 ${Number(p.money).toLocaleString()}）
+          </span>
+        </div>
+      `).join('');
+    }
+
     function render() {
       if (!roomState) return;
-      const { id, phase, maxRounds = 5, players = [], race, payouts = [], winners = [] } = roomState;
+      const { id, phase, maxRounds = 5, players = [], race } = roomState;
       const horses = race?.horses || [];
       const isDirt = race?.surface === 'ダート';
 
       $('maxRoundsSelect').value = String(maxRounds);
 
-      const activePlayers = players;
-      const readyCount = activePlayers.filter((p) => p.ready).length;
+      const readyCount = players.filter((p) => p.ready).length;
       const me = players.find((p) => p.id === socket.id);
       const myReady = Boolean(me?.ready);
       const myMoney = Number(me ? me.money : 10000);
@@ -576,8 +654,8 @@
       $('raceMetaBadge').textContent = `Room: ${id} / ${race.raceNo}/${maxRounds}R / ${race.surface}・${race.distanceType}`;
       $('roundDisplay').textContent = `${race.raceNo} / ${maxRounds} R`;
       $('trackConditionText').textContent = `${race.surface}・${race.conditionTrack} / ${race.distanceType}`;
-      $('readySummaryDisplay').textContent = `${readyCount}/${activePlayers.length} 完了`;
-      $('readyBadgeText').textContent = `${readyCount} / ${activePlayers.length}`;
+      $('readySummaryDisplay').textContent = `${readyCount}/${players.length} 完了`;
+      $('readyBadgeText').textContent = `${readyCount} / ${players.length}`;
       $('playersCount').textContent = `${players.length}人`;
       $('betsCountLabel').textContent = `投票数: ${race.betsCount ?? 0}`;
       $('moneyDisplay').textContent = `${myMoney.toLocaleString()} pts`;
@@ -587,7 +665,7 @@
       const phaseInfo = {
         betting: ['完了待ち', 'bg-emerald-500/20 text-emerald-300'],
         racing: ['レース中', 'bg-rose-500/25 text-rose-300'],
-        result: ['確定', 'bg-amber-400/20 text-amber-200'],
+        result: ['結果発表', 'bg-amber-400/20 text-amber-200'],
         finished: ['シリーズ終了', 'bg-purple-500/25 text-purple-200'],
       }[phase] || ['待機中', 'bg-slate-500/20 text-slate-300'];
 
@@ -614,17 +692,22 @@
         $('readyBtnMobile').disabled = phase !== 'betting';
       }
 
-      // コース描画
       const running = phase === 'racing';
       const isMobile = window.innerWidth < 640;
       $('lanesList').innerHTML = horses.map((h) => {
         const ratio = Math.min(1, Math.max(0, Number(h.progress || 0) / 1000));
         const baseOffset = isMobile ? 54 : 108;
         const travelPct = isMobile ? 64 : 66;
+        const stuntBadge = h.stunt === 'back'
+          ? '<span class="ml-1 px-1 rounded bg-rose-600 text-white text-[9px] font-black z-30">↩戻</span>'
+          : h.stunt === 'rocket'
+            ? '<span class="ml-1 px-1 rounded bg-amber-400 text-slate-950 text-[9px] font-black z-30">🚀</span>'
+            : '';
         return `
           <div class="relative h-10 sm:h-12 rounded-lg bg-black/35 border border-white/10 flex items-center px-1.5 sm:px-2 overflow-hidden">
             <span class="waku-${h.id} w-5 h-5 sm:w-6 sm:h-6 rounded text-[10px] sm:text-[11px] font-black flex items-center justify-center border shrink-0 z-10">${h.id}</span>
             <span class="ml-1.5 sm:ml-2 text-[10px] sm:text-[11px] font-bold text-white/85 truncate max-w-[54px] sm:max-w-[92px] z-10">${h.name}</span>
+            ${stuntBadge}
             <div class="absolute top-1/2 -translate-y-1/2 transition-all duration-100 ease-linear z-20"
                  style="left: calc(${baseOffset}px + ${ratio * travelPct}%);">
               ${horseSpriteHtml(h, running)}
@@ -724,7 +807,6 @@
       if ($('selectedHorseLabelDesktop')) $('selectedHorseLabelDesktop').textContent = labelText;
       if ($('selectedHorseLabelMobile')) $('selectedHorseLabelMobile').textContent = labelText;
 
-      // 自分の賭け一覧（取消ボタン付き）
       const myBets = (race.bets || []).filter((b) => b.playerId === socket.id);
       const myTotal = myBets.reduce((sum, b) => sum + Number(b.amount || 0), 0);
       $('myBetsTotal').textContent = `計 ${myTotal.toLocaleString()} pts`;
@@ -783,41 +865,7 @@
       const modalKey = `${phase}-${race.raceNo}`;
       if ((phase === 'result' || phase === 'finished') && lastModalKey !== modalKey) {
         lastModalKey = modalKey;
-        const isFinished = phase === 'finished';
-        $('resultModalTitle').textContent = isFinished
-          ? `最終結果（全${maxRounds}R終了）`
-          : `第${race.raceNo}R 確定着順・払戻`;
-
-        if (isFinished && winners.length > 0) {
-          $('winnerBannerBox').classList.remove('hidden');
-          $('winnerBannerBox').textContent = `🏆 優勝：${winners.map((w) => `${w.name}（${Number(w.money).toLocaleString()} pts）`).join(' / ')}`;
-          $('modalResetSeriesBtn').classList.remove('hidden');
-        } else {
-          $('winnerBannerBox').classList.add('hidden');
-          $('modalResetSeriesBtn').classList.add('hidden');
-        }
-
-        const order = race.finishOrder || [];
-        $('finishOrderBox').innerHTML = order.slice(0, 3).map((horseId, idx) => {
-          const h = horses.find((x) => x.id === horseId);
-          return `
-            <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-black/35 border border-white/10">
-              <span class="font-mono-num font-black text-amber-300">${idx + 1}着</span>
-              <span class="font-bold">${horseId}番 ${h ? h.name : ''}</span>
-              <span class="font-mono-num text-xs text-slate-400">単 ${h?.odds?.win ?? '-'}倍</span>
-            </div>
-          `;
-        }).join('');
-
-        $('payoutsBox').innerHTML = payouts.map((p) => `
-          <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/25 border border-white/10">
-            <span>${p.name}</span>
-            <span class="font-mono-num ${p.won > 0 ? 'text-emerald-300 font-bold' : 'text-rose-300'}">
-              ${p.won > 0 ? `+${Number(p.won).toLocaleString()}` : `-${Number(p.lost || 0).toLocaleString()}`} pts（残 ${Number(p.money).toLocaleString()}）
-            </span>
-          </div>
-        `).join('');
-
+        populateResultModal(roomState, phase === 'finished');
         $('resultModal').classList.remove('hidden');
         $('resultModal').classList.add('flex');
       }
@@ -952,6 +1000,19 @@
       $('resultModal').classList.remove('flex');
       socket.emit('room:resetSeries', { maxRounds });
     }
+
+    $('modalNextRaceBtn').addEventListener('click', () => {
+      $('resultModal').classList.add('hidden');
+      $('resultModal').classList.remove('flex');
+      socket.emit('room:nextRace');
+    });
+
+    $('openResultBtn').addEventListener('click', () => {
+      if (!roomState) return;
+      populateResultModal(roomState, roomState.phase === 'finished');
+      $('resultModal').classList.remove('hidden');
+      $('resultModal').classList.add('flex');
+    });
 
     $('welcomeEnterBtn').addEventListener('click', () => {
       const name = ($('welcomeNameInput').value || '').trim().slice(0, 12);
