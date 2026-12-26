@@ -343,14 +343,17 @@ function startRace(room) {
 
       const ratio = h.progress / TRACK_LENGTH;
       let styleBoost = 0;
-      if (h.style === '逃げ' && ratio < 0.55) styleBoost = 1.6;
-      if (h.style === '先行' && ratio >= 0.25 && ratio < 0.8) styleBoost = 1.1;
-      if (h.style === '差し' && ratio >= 0.55) styleBoost = 1.8;
-      if (h.style === '追込' && ratio >= 0.72) styleBoost = 2.8;
+      if (h.style === '逃げ' && ratio < 0.55) styleBoost = 0.7;
+      if (h.style === '先行' && ratio >= 0.25 && ratio < 0.8) styleBoost = 0.5;
+      if (h.style === '差し' && ratio >= 0.55) styleBoost = 0.9;
+      if (h.style === '追込' && ratio >= 0.7) styleBoost = 1.4;
 
-      const baseSpeed = 5.4 + (h.power - 12) * 0.22 + styleBoost;
-      const noise = (Math.random() - 0.45) * 4.4;
-      const step = Math.max(1.2, baseSpeed + noise);
+      // 能力差の影響を小さくし、ランダムな波（波乱）を大きくして最後まで読めない展開に
+      const baseSpeed = 2.6 + (h.power - 12) * 0.05 + styleBoost;
+      const surge = Math.random() < 0.1 ? 2.4 : 0; // たまに大外一気の加速
+      const fatigue = Math.random() < 0.08 ? -1.4 : 0; // たまに失速
+      const noise = (Math.random() - 0.48) * 3.8;
+      const step = Math.max(0.45, baseSpeed + noise + surge + fatigue);
 
       h.progress = Math.min(TRACK_LENGTH, h.progress + step);
       if (h.progress >= TRACK_LENGTH) {
@@ -381,7 +384,7 @@ function startRace(room) {
     }
 
     broadcastRoom(room);
-  }, 100);
+  }, 120);
 }
 
 function checkAllReadyAndStart(room) {
