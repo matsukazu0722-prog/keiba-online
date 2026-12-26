@@ -27,7 +27,7 @@
       color: var(--ink);
       font-family: 'Noto Sans JP', sans-serif;
       min-height: 100vh;
-      padding-bottom: calc(150px + env(safe-area-inset-bottom));
+      padding-bottom: calc(158px + env(safe-area-inset-bottom));
     }
 
     @media (min-width: 1280px) {
@@ -146,7 +146,7 @@
 
       <div class="mt-3 pt-2.5 double-rule-gold grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs">
         <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
-          <div class="text-[10px] sm:text-xs text-slate-400">所持資金</div>
+          <div class="text-[10px] sm:text-xs text-slate-400">所持資金（借金上限 -10,000）</div>
           <div id="moneyDisplay" class="font-mono-num text-sm sm:text-base font-extrabold text-amber-300">10,000 pts</div>
         </div>
         <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
@@ -172,12 +172,6 @@
         </div>
       </div>
     </header>
-
-    <!-- ゲームオーバーバナー（結果確定後のみ表示） -->
-    <div id="gameOverBanner" class="hidden rounded-2xl bg-rose-950/90 border border-rose-500/60 px-4 py-3 text-rose-100 font-bold text-sm flex items-center justify-between gap-3">
-      <span>💀 結果確定により所持金が 0 pts になったためゲームオーバーです（観戦中）。</span>
-      <span class="text-xs text-rose-300 shrink-0">新シリーズで復活</span>
-    </div>
 
     <!-- 実況コース -->
     <section class="newspaper-border rounded-2xl bg-[#11161f] overflow-hidden">
@@ -230,12 +224,18 @@
             未選択
           </div>
 
-          <div class="flex items-center gap-2">
-            <label for="betAmountSelectDesktop" class="text-xs text-slate-300 shrink-0">金額</label>
-            <select id="betAmountSelectDesktop"
-              class="bet-amount-select w-full px-3 py-2.5 rounded-lg bg-[#0b0f16] border border-white/15 font-mono-num text-sm text-amber-300 focus:outline-none focus:border-amber-400"></select>
+          <div class="space-y-2">
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-delta="-500"
+                class="amount-delta-btn px-3 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 font-mono-num font-bold text-sm cursor-pointer">-500</button>
+              <input id="betAmountInputDesktop" type="number" step="100" min="100"
+                class="bet-amount-input w-full px-3 py-2.5 rounded-lg bg-[#0b0f16] border border-white/15 font-mono-num text-sm text-amber-300 text-center focus:outline-none focus:border-amber-400" />
+              <button type="button" data-delta="500"
+                class="amount-delta-btn px-3 py-2.5 rounded-lg bg-white/10 hover:bg-white/20 font-mono-num font-bold text-sm cursor-pointer">+500</button>
+            </div>
+            <div id="maxBetHintDesktop" class="text-[11px] text-slate-400 font-mono-num">賭け可能上限: 20,000 pts</div>
             <button id="placeBetBtnDesktop"
-              class="shrink-0 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-sm transition cursor-pointer">
+              class="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-sm transition cursor-pointer">
               投票確認
             </button>
           </div>
@@ -246,10 +246,10 @@
           </button>
         </div>
 
-        <!-- 自分の賭け一覧 -->
+        <!-- 自分の賭け一覧（取消可能） -->
         <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
           <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
-            <div class="text-xs font-bold text-amber-200">自分の賭け（このR）</div>
+            <div class="text-xs font-bold text-amber-200">自分の賭け（このR・取消可）</div>
             <span id="myBetsTotal" class="text-[11px] font-mono-num font-bold text-emerald-300">計 0 pts</span>
           </div>
           <div id="myBetsList" class="space-y-1.5 text-xs">
@@ -290,15 +290,19 @@
       <div id="selectedHorseLabelMobile" class="text-[11px] font-bold text-amber-200 truncate">未選択</div>
       <div id="multiSlotsMobile" class="hidden grid-cols-3 gap-1 text-[10px] text-center"></div>
 
-      <div class="grid grid-cols-[1fr_auto_auto] items-center gap-1.5">
-        <select id="betAmountSelectMobile"
-          class="bet-amount-select min-w-0 px-2.5 py-2 rounded-lg bg-[#070a0f] border border-white/15 font-mono-num text-sm text-amber-300 focus:outline-none focus:border-amber-400"></select>
+      <div class="grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-1">
+        <button type="button" data-delta="-500"
+          class="amount-delta-btn px-2 py-2 rounded-lg bg-white/10 font-mono-num font-bold text-xs">-500</button>
+        <input id="betAmountInputMobile" type="number" step="100" min="100"
+          class="bet-amount-input min-w-0 px-2 py-2 rounded-lg bg-[#070a0f] border border-white/15 font-mono-num text-sm text-amber-300 text-center focus:outline-none focus:border-amber-400" />
+        <button type="button" data-delta="500"
+          class="amount-delta-btn px-2 py-2 rounded-lg bg-white/10 font-mono-num font-bold text-xs">+500</button>
         <button id="placeBetBtnMobile"
-          class="px-3 py-2 rounded-lg bg-emerald-500 active:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs whitespace-nowrap">
-          投票確認
+          class="px-2.5 py-2 rounded-lg bg-emerald-500 active:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs whitespace-nowrap">
+          確認
         </button>
         <button id="readyBtnMobile" type="button"
-          class="px-3 py-2 rounded-lg bg-amber-400 active:bg-amber-300 disabled:opacity-40 text-slate-950 font-black text-xs whitespace-nowrap">
+          class="px-2.5 py-2 rounded-lg bg-amber-400 active:bg-amber-300 disabled:opacity-40 text-slate-950 font-black text-xs whitespace-nowrap">
           完了
         </button>
       </div>
@@ -350,13 +354,11 @@
         <button id="closeGuideBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer">閉じる</button>
       </div>
       <div class="space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
-        <p>・<strong>単勝</strong>：1着を当てる（1頭）</p>
-        <p>・<strong>複勝</strong>：3着以内に入る馬を当てる（1頭）</p>
-        <p>・<strong>馬連</strong>：1・2着に入る2頭を順不同で当てる（2頭）</p>
-        <p>・<strong>三連複</strong>：1・2・3着に入る3頭を順不同で当てる（3頭）</p>
-        <p>・<strong>三連単</strong>：1→2→3着を着順通りに当てる（3頭）</p>
-        <p>・選択中の馬を再タップで解除できます。金額は500 pts刻みです。</p>
-        <p>・投票中に0 ptsになっても、レース結果を見るまでゲームオーバーになりません。</p>
+        <p>・<strong>単勝 / 複勝 / 馬連 / 三連複 / 三連単</strong> に対応。</p>
+        <p>・借金上限は <strong>-10,000 pts</strong>。0 pts を割ってもゲームオーバーになりません。</p>
+        <p>・投票中なら「自分の賭け」から <strong>取消</strong> できます。</p>
+        <p>・金額は <strong>-500 / +500</strong> か直接入力（借金枠まで）で指定できます。</p>
+        <p>・同じ名前・ルームで再入室すると残高や進行データが復元されます。</p>
       </div>
     </div>
   </div>
@@ -423,6 +425,7 @@
   </div>
 
   <script>
+    const MAX_DEBT = 10000;
     const WAKU_HEX = {
       1: '#f8fafc', 2: '#334155', 3: '#ef4444', 4: '#3b82f6',
       5: '#eab308', 6: '#22c55e', 7: '#f97316', 8: '#ec4899'
@@ -462,8 +465,8 @@
 
     let roomState = null;
     let hasEntered = false;
-    let selectedHorseId = null; // 単勝・複勝用
-    let multiPicks = []; // 馬連(2頭) / 三連複(3頭) / 三連単(3頭) 用
+    let selectedHorseId = null;
+    let multiPicks = [];
     let selectedBetType = 'win';
     let selectedAmount = 500;
     let pendingBetPayload = null;
@@ -474,6 +477,35 @@
       if (type === 'trio' || type === 'trifecta') return 3;
       return 1;
     }
+
+    function getMaxAllowedBet() {
+      const me = roomState?.players?.find((p) => p.id === socket.id);
+      const money = Number(me ? me.money : 10000);
+      const debtLimit = Number(roomState?.maxDebt ?? MAX_DEBT);
+      return Math.max(0, money + debtLimit);
+    }
+
+    function syncAmountInputs(val) {
+      const maxBet = getMaxAllowedBet();
+      const clamped = Math.max(100, Math.min(maxBet || 100, Math.floor(Number(val) || 100)));
+      selectedAmount = clamped;
+      document.querySelectorAll('.bet-amount-input').forEach((inp) => {
+        inp.value = String(selectedAmount);
+        inp.max = String(Math.max(100, maxBet));
+      });
+    }
+
+    document.querySelectorAll('.bet-amount-input').forEach((inp) => {
+      inp.value = String(selectedAmount);
+      inp.addEventListener('change', (e) => syncAmountInputs(e.target.value));
+    });
+
+    document.querySelectorAll('.amount-delta-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const delta = Number(btn.dataset.delta || 0);
+        syncAmountInputs(selectedAmount + delta);
+      });
+    });
 
     function estimateMultiOdds(type, horses, ids) {
       if (type === 'quinella' && ids.length === 2) {
@@ -495,24 +527,6 @@
       }
       return 0;
     }
-
-    function initAmountSelects() {
-      const options = [];
-      for (let v = 500; v <= 10000; v += 500) {
-        options.push(`<option value="${v}">${v.toLocaleString()} pts</option>`);
-      }
-      document.querySelectorAll('.bet-amount-select').forEach((sel) => {
-        sel.innerHTML = options.join('');
-        sel.value = String(selectedAmount);
-        sel.addEventListener('change', (e) => {
-          selectedAmount = Number(e.target.value) || 500;
-          document.querySelectorAll('.bet-amount-select').forEach((s) => {
-            s.value = String(selectedAmount);
-          });
-        });
-      });
-    }
-    initAmountSelects();
 
     function getSavedName() {
       return localStorage.getItem('keiba_name') || `騎手${Math.floor(Math.random() * 90 + 10)}`;
@@ -539,6 +553,10 @@
       socket.emit('room:setMaxRounds', { maxRounds });
     }
 
+    window.cancelBet = (betId) => {
+      socket.emit('bet:cancel', { betId });
+    };
+
     function render() {
       if (!roomState) return;
       const { id, phase, maxRounds = 5, players = [], race, payouts = [], winners = [] } = roomState;
@@ -547,26 +565,24 @@
 
       $('maxRoundsSelect').value = String(maxRounds);
 
-      const alivePlayers = players.filter((p) => !p.eliminated);
-      const readyCount = alivePlayers.filter((p) => p.ready).length;
+      const activePlayers = players;
+      const readyCount = activePlayers.filter((p) => p.ready).length;
       const me = players.find((p) => p.id === socket.id);
-      const isGameOver = Boolean(me && me.eliminated); // 払戻後のみ true
       const myReady = Boolean(me?.ready);
-
-      $('gameOverBanner').classList.toggle('hidden', !isGameOver);
-      $('gameOverBanner').classList.toggle('flex', isGameOver);
+      const myMoney = Number(me ? me.money : 10000);
+      const maxBet = getMaxAllowedBet();
 
       $('trackContainer').className = `${isDirt ? 'track-dirt' : 'track-turf'} relative p-2 sm:p-3 space-y-1`;
       $('raceMetaBadge').textContent = `Room: ${id} / ${race.raceNo}/${maxRounds}R / ${race.surface}・${race.distanceType}`;
       $('roundDisplay').textContent = `${race.raceNo} / ${maxRounds} R`;
       $('trackConditionText').textContent = `${race.surface}・${race.conditionTrack} / ${race.distanceType}`;
-      $('readySummaryDisplay').textContent = `${readyCount}/${alivePlayers.length} 完了`;
-      $('readyBadgeText').textContent = `${readyCount} / ${alivePlayers.length}`;
+      $('readySummaryDisplay').textContent = `${readyCount}/${activePlayers.length} 完了`;
+      $('readyBadgeText').textContent = `${readyCount} / ${activePlayers.length}`;
       $('playersCount').textContent = `${players.length}人`;
       $('betsCountLabel').textContent = `投票数: ${race.betsCount ?? 0}`;
-      $('moneyDisplay').textContent = isGameOver
-        ? '0 pts (GAME OVER)'
-        : `${Number(me ? me.money : 10000).toLocaleString()} pts`;
+      $('moneyDisplay').textContent = `${myMoney.toLocaleString()} pts`;
+      $('moneyDisplay').className = `font-mono-num text-sm sm:text-base font-extrabold ${myMoney < 0 ? 'text-rose-400' : 'text-amber-300'}`;
+      if ($('maxBetHintDesktop')) $('maxBetHintDesktop').textContent = `賭け可能上限: ${maxBet.toLocaleString()} pts（借金枠込）`;
 
       const phaseInfo = {
         betting: ['完了待ち', 'bg-emerald-500/20 text-emerald-300'],
@@ -578,33 +594,24 @@
       $('phaseBadge').textContent = phaseInfo[0];
       $('phaseBadge').className = `px-1.5 py-0.5 rounded font-bold text-[10px] sm:text-xs ${phaseInfo[1]}`;
 
-      const canBet = phase === 'betting' && !isGameOver && Number(me?.money || 0) >= 500;
+      const canBet = phase === 'betting' && maxBet >= 100;
       $('startRaceBtn').disabled = phase !== 'betting';
       if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').disabled = !canBet;
       if ($('placeBetBtnMobile')) $('placeBetBtnMobile').disabled = !canBet;
 
-      const readyLabel = isGameOver ? 'GAME OVER' : myReady ? '完了解除（待機中）' : '完了（全員OKで発走）';
-      const readyMobileLabel = isGameOver ? 'OUT' : myReady ? '解除' : '完了';
-      const readyClassDesktop = isGameOver
-        ? 'w-full py-2.5 rounded-xl font-black text-sm border bg-rose-950 text-rose-300 border-rose-500/50 opacity-70'
-        : myReady
+      if ($('readyBtnDesktop')) {
+        $('readyBtnDesktop').textContent = myReady ? '完了解除（待機中）' : '完了（全員OKで発走）';
+        $('readyBtnDesktop').className = myReady
           ? 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-emerald-500 text-slate-950 border-emerald-300'
           : 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200';
-      const readyClassMobile = isGameOver
-        ? 'px-3 py-2 rounded-lg bg-rose-950 text-rose-300 font-black text-xs whitespace-nowrap opacity-70'
-        : myReady
-          ? 'px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs whitespace-nowrap'
-          : 'px-3 py-2 rounded-lg bg-amber-400 text-slate-950 font-black text-xs whitespace-nowrap';
-
-      if ($('readyBtnDesktop')) {
-        $('readyBtnDesktop').textContent = readyLabel;
-        $('readyBtnDesktop').className = readyClassDesktop;
-        $('readyBtnDesktop').disabled = phase !== 'betting' || isGameOver;
+        $('readyBtnDesktop').disabled = phase !== 'betting';
       }
       if ($('readyBtnMobile')) {
-        $('readyBtnMobile').textContent = readyMobileLabel;
-        $('readyBtnMobile').className = readyClassMobile;
-        $('readyBtnMobile').disabled = phase !== 'betting' || isGameOver;
+        $('readyBtnMobile').textContent = myReady ? '解除' : '完了';
+        $('readyBtnMobile').className = myReady
+          ? 'px-2.5 py-2 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs whitespace-nowrap'
+          : 'px-2.5 py-2 rounded-lg bg-amber-400 text-slate-950 font-black text-xs whitespace-nowrap';
+        $('readyBtnMobile').disabled = phase !== 'betting';
       }
 
       // コース描画
@@ -676,7 +683,6 @@
         `;
       }).join('');
 
-      // 複数選択スロット
       const slotHtml = Array.from({ length: req }, (_, idx) => {
         const hid = multiPicks[idx];
         const h = horses.find((x) => x.id === hid);
@@ -718,7 +724,7 @@
       if ($('selectedHorseLabelDesktop')) $('selectedHorseLabelDesktop').textContent = labelText;
       if ($('selectedHorseLabelMobile')) $('selectedHorseLabelMobile').textContent = labelText;
 
-      // 自分の賭け一覧
+      // 自分の賭け一覧（取消ボタン付き）
       const myBets = (race.bets || []).filter((b) => b.playerId === socket.id);
       const myTotal = myBets.reduce((sum, b) => sum + Number(b.amount || 0), 0);
       $('myBetsTotal').textContent = `計 ${myTotal.toLocaleString()} pts`;
@@ -732,6 +738,9 @@
             const sep = b.type === 'trifecta' ? '→' : '-';
             targetText = b.horses.join(sep) + '番';
           }
+          const cancelBtn = phase === 'betting'
+            ? `<button type="button" onclick="cancelBet('${b.id}')" class="px-2 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 font-bold text-[10px] cursor-pointer shrink-0">取消</button>`
+            : '';
           return `
             <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/35 border border-white/10">
               <div class="min-w-0 truncate">
@@ -739,7 +748,10 @@
                 <span class="text-white font-bold">${targetText}</span>
                 <span class="text-[10px] text-sky-300 font-mono-num ml-1">${Number(b.odds || 0).toFixed(1)}倍</span>
               </div>
-              <span class="font-mono-num font-bold text-emerald-300 shrink-0">${Number(b.amount).toLocaleString()}</span>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="font-mono-num font-bold text-emerald-300">${Number(b.amount).toLocaleString()}</span>
+                ${cancelBtn}
+              </div>
             </div>
           `;
         }).join('');
@@ -747,21 +759,18 @@
 
       const sortedPlayers = [...players].sort((a, b) => b.money - a.money);
       $('playersList').innerHTML = sortedPlayers.map((p, i) => {
-        const dead = p.eliminated;
-        const statusBadge = dead
-          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-rose-500/25 text-rose-300 shrink-0">GAME OVER</span>`
-          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
-              p.ready ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/10 text-slate-400'
-            }">${p.ready ? '完了' : '待機'}</span>`;
+        const statusBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
+          p.ready ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/10 text-slate-400'
+        }">${p.ready ? '完了' : '待機'}</span>`;
 
         return `
-          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/30 border ${dead ? 'border-rose-500/40 opacity-75' : p.ready ? 'border-emerald-400/40' : 'border-white/10'}">
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/30 border ${p.ready ? 'border-emerald-400/40' : 'border-white/10'}">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="font-mono-num text-[10px] text-amber-300 font-bold">#${i + 1}</span>
               ${statusBadge}
               <span class="truncate ${p.id === socket.id ? 'text-amber-300 font-bold' : 'text-slate-200'}">${p.name}</span>
             </div>
-            <span class="font-mono-num ${dead ? 'text-rose-300' : 'text-slate-200'} shrink-0">${Number(p.money).toLocaleString()} pts</span>
+            <span class="font-mono-num ${p.money < 0 ? 'text-rose-400 font-bold' : 'text-slate-200'} shrink-0">${Number(p.money).toLocaleString()} pts</span>
           </div>
         `;
       }).join('');
@@ -802,7 +811,7 @@
 
         $('payoutsBox').innerHTML = payouts.map((p) => `
           <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/25 border border-white/10">
-            <span>${p.name} ${p.eliminated ? '<strong class="text-rose-400">[GAME OVER]</strong>' : ''}</span>
+            <span>${p.name}</span>
             <span class="font-mono-num ${p.won > 0 ? 'text-emerald-300 font-bold' : 'text-rose-300'}">
               ${p.won > 0 ? `+${Number(p.won).toLocaleString()}` : `-${Number(p.lost || 0).toLocaleString()}`} pts（残 ${Number(p.money).toLocaleString()}）
             </span>
@@ -814,7 +823,6 @@
       }
     }
 
-    // タップで選択、再タップで解除
     window.tapHorseCard = (id) => {
       const req = requiredCount(selectedBetType);
       if (req > 1) {
@@ -865,8 +873,12 @@
 
     function openBetConfirmModal() {
       const horses = roomState?.race?.horses || [];
-      const amount = Number(selectedAmount || 0);
-      if (amount < 500) return;
+      const maxBet = getMaxAllowedBet();
+      const amount = Math.floor(Number(selectedAmount || 0));
+      if (amount < 100 || amount > maxBet) {
+        alert(`賭け金は 100 〜 ${maxBet.toLocaleString()} pts の範囲で指定してください。`);
+        return;
+      }
 
       const req = requiredCount(selectedBetType);
       if (req > 1) {
@@ -929,7 +941,7 @@
 
     function toggleReady() {
       const me = roomState?.players?.find((p) => p.id === socket.id);
-      if (!me || me.eliminated) return;
+      if (!me) return;
       socket.emit('player:setReady', { ready: !Boolean(me.ready) });
     }
 
@@ -1013,6 +1025,7 @@
 
     socket.on('room:state', (state) => {
       roomState = state;
+      syncAmountInputs(selectedAmount);
       render();
     });
   </script>
