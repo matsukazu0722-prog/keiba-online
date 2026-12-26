@@ -27,7 +27,7 @@
       color: var(--ink);
       font-family: 'Noto Sans JP', sans-serif;
       min-height: 100vh;
-      padding-bottom: calc(136px + env(safe-area-inset-bottom));
+      padding-bottom: calc(150px + env(safe-area-inset-bottom));
     }
 
     @media (min-width: 1280px) {
@@ -173,9 +173,9 @@
       </div>
     </header>
 
-    <!-- ゲームオーバーバナー -->
+    <!-- ゲームオーバーバナー（結果確定後のみ表示） -->
     <div id="gameOverBanner" class="hidden rounded-2xl bg-rose-950/90 border border-rose-500/60 px-4 py-3 text-rose-100 font-bold text-sm flex items-center justify-between gap-3">
-      <span>💀 所持金が 0 pts になりました！あなたはゲームオーバーです（観戦中）。</span>
+      <span>💀 結果確定により所持金が 0 pts になったためゲームオーバーです（観戦中）。</span>
       <span class="text-xs text-rose-300 shrink-0">新シリーズで復活</span>
     </div>
 
@@ -194,7 +194,7 @@
       </div>
     </section>
 
-    <!-- 出走カード ＋ 投票＆ログ -->
+    <!-- 出走カード ＋ 投票＆自分の賭け＆ログ -->
     <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4">
       <section class="xl:col-span-8 newspaper-border rounded-2xl bg-[#141a24] overflow-hidden">
         <div class="px-3 sm:px-4 py-2.5 bg-[#1b2330] border-b border-amber-400/30 flex flex-wrap items-center justify-between gap-2">
@@ -216,22 +216,15 @@
             <button id="clearSelectionDesktop" type="button" class="text-[11px] px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 cursor-pointer">選択クリア</button>
           </div>
 
-          <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" data-bet-type="win"
-              class="bet-type-btn py-2 rounded-lg font-bold text-xs border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">
-              単勝（1着）
-            </button>
-            <button type="button" data-bet-type="place"
-              class="bet-type-btn py-2 rounded-lg font-bold text-xs border bg-white/5 text-slate-200 border-white/15 cursor-pointer">
-              複勝（3着内）
-            </button>
-            <button type="button" data-bet-type="trifecta"
-              class="bet-type-btn py-2 rounded-lg font-bold text-xs border bg-white/5 text-slate-200 border-white/15 cursor-pointer">
-              三連単（1→2→3）
-            </button>
+          <div class="grid grid-cols-5 gap-1">
+            <button type="button" data-bet-type="win" class="bet-type-btn py-2 rounded-lg font-bold text-[11px] border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">単勝</button>
+            <button type="button" data-bet-type="place" class="bet-type-btn py-2 rounded-lg font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15 cursor-pointer">複勝</button>
+            <button type="button" data-bet-type="quinella" class="bet-type-btn py-2 rounded-lg font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15 cursor-pointer">馬連</button>
+            <button type="button" data-bet-type="trio" class="bet-type-btn py-2 rounded-lg font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15 cursor-pointer">三連複</button>
+            <button type="button" data-bet-type="trifecta" class="bet-type-btn py-2 rounded-lg font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15 cursor-pointer">三連単</button>
           </div>
 
-          <div id="trifectaSlotsDesktop" class="hidden grid-cols-3 gap-1.5 text-center text-xs"></div>
+          <div id="multiSlotsDesktop" class="hidden grid-cols-3 gap-1.5 text-center text-xs"></div>
 
           <div id="selectedHorseLabelDesktop" class="text-xs text-amber-200 font-bold bg-black/30 rounded-lg px-3 py-2 border border-white/10">
             未選択
@@ -251,6 +244,17 @@
             class="w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200 disabled:opacity-40">
             完了（全員OKで発走）
           </button>
+        </div>
+
+        <!-- 自分の賭け一覧 -->
+        <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
+          <div class="flex items-center justify-between border-b border-white/10 pb-1.5">
+            <div class="text-xs font-bold text-amber-200">自分の賭け（このR）</div>
+            <span id="myBetsTotal" class="text-[11px] font-mono-num font-bold text-emerald-300">計 0 pts</span>
+          </div>
+          <div id="myBetsList" class="space-y-1.5 text-xs">
+            <div class="text-slate-500">まだ投票していません</div>
+          </div>
         </div>
 
         <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
@@ -275,19 +279,16 @@
   <!-- スマホ用 下部固定投票＆完了ドック -->
   <div class="xl:hidden fixed inset-x-0 bottom-0 z-40 bg-[#0d121a]/95 backdrop-blur-md border-t border-amber-400/35 px-2.5 pt-2 mobile-dock">
     <div class="max-w-3xl mx-auto space-y-1.5">
-      <div class="flex items-center justify-between gap-1.5 text-xs">
-        <span id="selectedHorseLabelMobile" class="font-bold text-amber-200 truncate">未選択</span>
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" data-bet-type="win"
-            class="bet-type-btn px-2 py-1 rounded font-bold text-[11px] border bg-amber-400 text-slate-950 border-amber-300">単勝</button>
-          <button type="button" data-bet-type="place"
-            class="bet-type-btn px-2 py-1 rounded font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15">複勝</button>
-          <button type="button" data-bet-type="trifecta"
-            class="bet-type-btn px-2 py-1 rounded font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15">三連単</button>
-        </div>
+      <div class="flex items-center gap-1 overflow-x-auto pb-0.5">
+        <button type="button" data-bet-type="win" class="bet-type-btn shrink-0 px-2.5 py-1 rounded font-bold text-[11px] border bg-amber-400 text-slate-950 border-amber-300">単勝</button>
+        <button type="button" data-bet-type="place" class="bet-type-btn shrink-0 px-2.5 py-1 rounded font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15">複勝</button>
+        <button type="button" data-bet-type="quinella" class="bet-type-btn shrink-0 px-2.5 py-1 rounded font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15">馬連</button>
+        <button type="button" data-bet-type="trio" class="bet-type-btn shrink-0 px-2.5 py-1 rounded font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15">三連複</button>
+        <button type="button" data-bet-type="trifecta" class="bet-type-btn shrink-0 px-2.5 py-1 rounded font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15">三連単</button>
       </div>
 
-      <div id="trifectaSlotsMobile" class="hidden grid-cols-3 gap-1 text-[10px] text-center"></div>
+      <div id="selectedHorseLabelMobile" class="text-[11px] font-bold text-amber-200 truncate">未選択</div>
+      <div id="multiSlotsMobile" class="hidden grid-cols-3 gap-1 text-[10px] text-center"></div>
 
       <div class="grid grid-cols-[1fr_auto_auto] items-center gap-1.5">
         <select id="betAmountSelectMobile"
@@ -345,14 +346,17 @@
   <div id="guideModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="newspaper-border rounded-2xl bg-[#141a24] max-w-lg w-full p-5 space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-amber-400/30 pb-2">
-        <h3 class="font-newspaper text-xl font-extrabold text-amber-300">ルール＆ガイド</h3>
+        <h3 class="font-newspaper text-xl font-extrabold text-amber-300">ルール＆券種ガイド</h3>
         <button id="closeGuideBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer">閉じる</button>
       </div>
-      <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
-        <p>・カードをタップで選択、<strong>もう一度タップすると解除</strong>できます。</p>
-        <p>・金額は <strong>500 pts 刻み</strong>でプルダウンから選べます。</p>
-        <p>・投票確認ダイアログで内容を確認してから確定します。</p>
-        <p>・生存者全員が「完了」を押すとレース発走、0 pts でゲームオーバーです。</p>
+      <div class="space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed">
+        <p>・<strong>単勝</strong>：1着を当てる（1頭）</p>
+        <p>・<strong>複勝</strong>：3着以内に入る馬を当てる（1頭）</p>
+        <p>・<strong>馬連</strong>：1・2着に入る2頭を順不同で当てる（2頭）</p>
+        <p>・<strong>三連複</strong>：1・2・3着に入る3頭を順不同で当てる（3頭）</p>
+        <p>・<strong>三連単</strong>：1→2→3着を着順通りに当てる（3頭）</p>
+        <p>・選択中の馬を再タップで解除できます。金額は500 pts刻みです。</p>
+        <p>・投票中に0 ptsになっても、レース結果を見るまでゲームオーバーになりません。</p>
       </div>
     </div>
   </div>
@@ -424,6 +428,14 @@
       5: '#eab308', 6: '#22c55e', 7: '#f97316', 8: '#ec4899'
     };
 
+    const BET_TYPE_LABEL = {
+      win: '単勝',
+      place: '複勝',
+      quinella: '馬連',
+      trio: '三連複',
+      trifecta: '三連単',
+    };
+
     function horseSvg(colorHex, running = false) {
       return `
         <svg viewBox="0 0 64 36" class="w-12 sm:w-14 h-7 sm:h-8 shrink-0 horse-sprite ${running ? 'horse-gallop' : ''}" aria-hidden="true">
@@ -450,14 +462,40 @@
 
     let roomState = null;
     let hasEntered = false;
-    let selectedHorseId = null; // 単勝・複勝用（未選択は null）
-    let trifectaPicks = [null, null, null]; // [1着, 2着, 3着]
+    let selectedHorseId = null; // 単勝・複勝用
+    let multiPicks = []; // 馬連(2頭) / 三連複(3頭) / 三連単(3頭) 用
     let selectedBetType = 'win';
     let selectedAmount = 500;
     let pendingBetPayload = null;
     let lastModalKey = null;
 
-    // 500円/pts刻みのプルダウンを初期化
+    function requiredCount(type) {
+      if (type === 'quinella') return 2;
+      if (type === 'trio' || type === 'trifecta') return 3;
+      return 1;
+    }
+
+    function estimateMultiOdds(type, horses, ids) {
+      if (type === 'quinella' && ids.length === 2) {
+        const o1 = Number(horses.find((h) => h.id === ids[0])?.odds?.win || 3);
+        const o2 = Number(horses.find((h) => h.id === ids[1])?.odds?.win || 4);
+        return Math.max(2.0, Math.round(o1 * o2 * 0.42 * 10) / 10);
+      }
+      if (type === 'trio' && ids.length === 3) {
+        const o1 = Number(horses.find((h) => h.id === ids[0])?.odds?.win || 3);
+        const o2 = Number(horses.find((h) => h.id === ids[1])?.odds?.win || 4);
+        const o3 = Number(horses.find((h) => h.id === ids[2])?.odds?.win || 5);
+        return Math.max(3.5, Math.round(o1 * o2 * o3 * 0.16 * 10) / 10);
+      }
+      if (type === 'trifecta' && ids.length === 3) {
+        const o1 = Number(horses.find((h) => h.id === ids[0])?.odds?.win || 3);
+        const o2 = Number(horses.find((h) => h.id === ids[1])?.odds?.win || 4);
+        const o3 = Number(horses.find((h) => h.id === ids[2])?.odds?.win || 5);
+        return Math.max(8.0, Math.round(o1 * o2 * o3 * 0.55 * 10) / 10);
+      }
+      return 0;
+    }
+
     function initAmountSelects() {
       const options = [];
       for (let v = 500; v <= 10000; v += 500) {
@@ -489,17 +527,6 @@
     $('welcomeNameInput').value = localStorage.getItem('keiba_name') || '';
     $('welcomeRoomInput').value = getSavedRoom();
 
-    function estimateTrifectaOdds(horses) {
-      const h1 = horses.find((h) => h.id === trifectaPicks[0]);
-      const h2 = horses.find((h) => h.id === trifectaPicks[1]);
-      const h3 = horses.find((h) => h.id === trifectaPicks[2]);
-      if (!h1 || !h2 || !h3) return 0;
-      const o1 = Number(h1.odds?.win || 3);
-      const o2 = Number(h2.odds?.win || 4);
-      const o3 = Number(h3.odds?.win || 5);
-      return Math.max(8, Math.round(o1 * o2 * o3 * 0.55 * 10) / 10);
-    }
-
     function joinRoom() {
       const name = ($('playerNameInput').value || getSavedName()).trim().slice(0, 12) || 'プレイヤー';
       const roomId = ($('roomCodeInput').value || getSavedRoom()).replace(/[^0-9A-Za-z]/g, '').slice(0, 6) || '7222';
@@ -520,10 +547,10 @@
 
       $('maxRoundsSelect').value = String(maxRounds);
 
-      const alivePlayers = players.filter((p) => !p.eliminated && p.money > 0);
+      const alivePlayers = players.filter((p) => !p.eliminated);
       const readyCount = alivePlayers.filter((p) => p.ready).length;
       const me = players.find((p) => p.id === socket.id);
-      const isGameOver = Boolean(me && (me.eliminated || me.money <= 0));
+      const isGameOver = Boolean(me && me.eliminated); // 払戻後のみ true
       const myReady = Boolean(me?.ready);
 
       $('gameOverBanner').classList.toggle('hidden', !isGameOver);
@@ -551,7 +578,7 @@
       $('phaseBadge').textContent = phaseInfo[0];
       $('phaseBadge').className = `px-1.5 py-0.5 rounded font-bold text-[10px] sm:text-xs ${phaseInfo[1]}`;
 
-      const canBet = phase === 'betting' && !isGameOver;
+      const canBet = phase === 'betting' && !isGameOver && Number(me?.money || 0) >= 500;
       $('startRaceBtn').disabled = phase !== 'betting';
       if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').disabled = !canBet;
       if ($('placeBetBtnMobile')) $('placeBetBtnMobile').disabled = !canBet;
@@ -599,22 +626,29 @@
         `;
       }).join('');
 
-      const isTrifecta = selectedBetType === 'trifecta';
-      $('cardSelectionHint').textContent = isTrifecta
-        ? '三連単：1→2→3着をタップ（再タップで解除）'
-        : selectedBetType === 'win'
-          ? '単勝：1着をタップ（再タップで解除）'
-          : '複勝：3着内をタップ（再タップで解除）';
+      const req = requiredCount(selectedBetType);
+      const isMulti = req > 1;
+      const hintMap = {
+        win: '単勝：1着を1頭タップ（再タップで解除）',
+        place: '複勝：3着内を1頭タップ（再タップで解除）',
+        quinella: '馬連：2頭をタップ（順不同・再タップで解除）',
+        trio: '三連複：3頭をタップ（順不同・再タップで解除）',
+        trifecta: '三連単：1→2→3着の順にタップ（再タップで解除）',
+      };
+      $('cardSelectionHint').textContent = hintMap[selectedBetType] || '';
 
       $('entriesCardsGrid').innerHTML = horses.map((h) => {
         const r = h.ranks || {};
-        const triIdx = trifectaPicks.indexOf(h.id);
-        const isSelected = isTrifecta ? triIdx !== -1 : h.id === selectedHorseId;
-        const badgeHtml = isTrifecta && triIdx !== -1
-          ? `<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px]">${triIdx + 1}着指定</span>`
-          : (!isTrifecta && isSelected)
-            ? `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px]">選択中</span>`
-            : `<span class="text-[10px] text-slate-400">タップで選択</span>`;
+        const multiIdx = multiPicks.indexOf(h.id);
+        const isSelected = isMulti ? multiIdx !== -1 : h.id === selectedHorseId;
+        let badgeHtml = `<span class="text-[10px] text-slate-400">タップで選択</span>`;
+        if (isMulti && multiIdx !== -1) {
+          badgeHtml = selectedBetType === 'trifecta'
+            ? `<span class="px-2 py-0.5 rounded-full bg-rose-500 text-white font-black text-[10px]">${multiIdx + 1}着指定</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-sky-400 text-slate-950 font-black text-[10px]">選択済</span>`;
+        } else if (!isMulti && isSelected) {
+          badgeHtml = `<span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[10px]">選択中</span>`;
+        }
 
         return `
           <button type="button" onclick="tapHorseCard(${h.id})"
@@ -642,44 +676,78 @@
         `;
       }).join('');
 
-      const slotHtml = [0, 1, 2].map((idx) => {
-        const hid = trifectaPicks[idx];
+      // 複数選択スロット
+      const slotHtml = Array.from({ length: req }, (_, idx) => {
+        const hid = multiPicks[idx];
         const h = horses.find((x) => x.id === hid);
+        const title = selectedBetType === 'trifecta' ? `${idx + 1}着` : `馬${idx + 1}`;
         return `
-          <div class="px-2 py-1.5 rounded-lg bg-black/40 border border-rose-400/40">
-            <div class="text-[10px] text-rose-300 font-bold">${idx + 1}着</div>
+          <div class="px-2 py-1.5 rounded-lg bg-black/40 border border-sky-400/40">
+            <div class="text-[10px] text-sky-300 font-bold">${title}</div>
             <div class="font-mono-num font-black text-white truncate">${hid ? `${hid}番 ${h?.name || ''}` : '未指定'}</div>
           </div>
         `;
       }).join('');
 
-      ['trifectaSlotsDesktop', 'trifectaSlotsMobile'].forEach((id) => {
+      ['multiSlotsDesktop', 'multiSlotsMobile'].forEach((id) => {
         const el = $(id);
         if (!el) return;
         el.innerHTML = slotHtml;
-        el.classList.toggle('hidden', !isTrifecta);
-        el.classList.toggle('grid', isTrifecta);
+        el.className = isMulti
+          ? `grid ${req === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-1.5 text-center ${id.includes('Mobile') ? 'text-[10px]' : 'text-xs'}`
+          : 'hidden';
       });
 
-      const sel = horses.find((h) => h.id === selectedHorseId);
       let labelText = '未選択';
-      if (isTrifecta) {
-        const allPicked = trifectaPicks.filter(Boolean).length === 3 && new Set(trifectaPicks).size === 3;
-        const est = estimateTrifectaOdds(horses);
-        labelText = allPicked
-          ? `三連単 ${trifectaPicks.join('→')}（目安 ${est.toFixed(1)}倍）`
-          : '三連単：異なる3頭を選んでください';
-      } else if (sel) {
-        const oddsVal = selectedBetType === 'win' ? sel.odds?.win : sel.odds?.place;
-        labelText = `${sel.id}番 ${sel.name}（${selectedBetType === 'win' ? '単勝' : '複勝'} ${Number(oddsVal).toFixed(1)}倍）`;
+      if (isMulti) {
+        if (multiPicks.length === req) {
+          const est = estimateMultiOdds(selectedBetType, horses, multiPicks);
+          const sep = selectedBetType === 'trifecta' ? '→' : '-';
+          labelText = `${BET_TYPE_LABEL[selectedBetType]} ${multiPicks.join(sep)}（目安 ${est.toFixed(1)}倍）`;
+        } else {
+          labelText = `${BET_TYPE_LABEL[selectedBetType]}：あと ${req - multiPicks.length} 頭選択してください`;
+        }
+      } else {
+        const sel = horses.find((h) => h.id === selectedHorseId);
+        if (sel) {
+          const oddsVal = selectedBetType === 'win' ? sel.odds?.win : sel.odds?.place;
+          labelText = `${sel.id}番 ${sel.name}（${BET_TYPE_LABEL[selectedBetType]} ${Number(oddsVal).toFixed(1)}倍）`;
+        }
       }
 
       if ($('selectedHorseLabelDesktop')) $('selectedHorseLabelDesktop').textContent = labelText;
       if ($('selectedHorseLabelMobile')) $('selectedHorseLabelMobile').textContent = labelText;
 
+      // 自分の賭け一覧
+      const myBets = (race.bets || []).filter((b) => b.playerId === socket.id);
+      const myTotal = myBets.reduce((sum, b) => sum + Number(b.amount || 0), 0);
+      $('myBetsTotal').textContent = `計 ${myTotal.toLocaleString()} pts`;
+      if (myBets.length === 0) {
+        $('myBetsList').innerHTML = '<div class="text-slate-500">まだ投票していません</div>';
+      } else {
+        $('myBetsList').innerHTML = myBets.map((b) => {
+          const label = BET_TYPE_LABEL[b.type] || b.type;
+          let targetText = `${b.horseId}番 ${horses.find((h) => h.id === b.horseId)?.name || ''}`;
+          if (Array.isArray(b.horses)) {
+            const sep = b.type === 'trifecta' ? '→' : '-';
+            targetText = b.horses.join(sep) + '番';
+          }
+          return `
+            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/35 border border-white/10">
+              <div class="min-w-0 truncate">
+                <span class="px-1.5 py-0.5 mr-1 rounded bg-amber-400/20 text-amber-200 font-bold text-[10px]">${label}</span>
+                <span class="text-white font-bold">${targetText}</span>
+                <span class="text-[10px] text-sky-300 font-mono-num ml-1">${Number(b.odds || 0).toFixed(1)}倍</span>
+              </div>
+              <span class="font-mono-num font-bold text-emerald-300 shrink-0">${Number(b.amount).toLocaleString()}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
       const sortedPlayers = [...players].sort((a, b) => b.money - a.money);
       $('playersList').innerHTML = sortedPlayers.map((p, i) => {
-        const dead = p.eliminated || p.money <= 0;
+        const dead = p.eliminated;
         const statusBadge = dead
           ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-rose-500/25 text-rose-300 shrink-0">GAME OVER</span>`
           : `<span class="px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
@@ -746,19 +814,17 @@
       }
     }
 
-    // 選択中の馬をタップしたら解除できる
+    // タップで選択、再タップで解除
     window.tapHorseCard = (id) => {
-      if (selectedBetType === 'trifecta') {
-        const idx = trifectaPicks.indexOf(id);
+      const req = requiredCount(selectedBetType);
+      if (req > 1) {
+        const idx = multiPicks.indexOf(id);
         if (idx !== -1) {
-          trifectaPicks[idx] = null;
+          multiPicks.splice(idx, 1);
+        } else if (multiPicks.length < req) {
+          multiPicks.push(id);
         } else {
-          const emptyIdx = trifectaPicks.findIndex((x) => !x);
-          if (emptyIdx !== -1) {
-            trifectaPicks[emptyIdx] = id;
-          } else {
-            trifectaPicks = [id, null, null];
-          }
+          multiPicks = [id];
         }
       } else {
         selectedHorseId = selectedHorseId === id ? null : id;
@@ -771,10 +837,10 @@
         const isActive = b.dataset.betType === selectedBetType;
         const isMobileDock = Boolean(b.closest('.mobile-dock'));
         b.className = isMobileDock
-          ? `bet-type-btn px-2 py-1 rounded font-bold text-[11px] border ${
+          ? `bet-type-btn shrink-0 px-2.5 py-1 rounded font-bold text-[11px] border ${
               isActive ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-white/5 text-slate-200 border-white/15'
             }`
-          : `bet-type-btn py-2 rounded-lg font-bold text-xs border cursor-pointer ${
+          : `bet-type-btn py-2 rounded-lg font-bold text-[11px] border cursor-pointer ${
               isActive ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-white/5 text-slate-200 border-white/15'
             }`;
       });
@@ -783,6 +849,7 @@
     document.querySelectorAll('.bet-type-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedBetType = btn.dataset.betType;
+        multiPicks = [];
         updateBetTypeButtons();
         render();
       });
@@ -791,7 +858,7 @@
     if ($('clearSelectionDesktop')) {
       $('clearSelectionDesktop').addEventListener('click', () => {
         selectedHorseId = null;
-        trifectaPicks = [null, null, null];
+        multiPicks = [];
         render();
       });
     }
@@ -801,25 +868,27 @@
       const amount = Number(selectedAmount || 0);
       if (amount < 500) return;
 
-      if (selectedBetType === 'trifecta') {
-        const valid = trifectaPicks.filter(Boolean).length === 3 && new Set(trifectaPicks).size === 3;
-        if (!valid) {
-          alert('三連単は1着・2着・3着に異なる3頭を選んでください。');
+      const req = requiredCount(selectedBetType);
+      if (req > 1) {
+        if (multiPicks.length !== req) {
+          alert(`${BET_TYPE_LABEL[selectedBetType]}は異なる${req}頭を選んでください。`);
           return;
         }
-        const names = trifectaPicks.map((hid, i) => {
+        const sep = selectedBetType === 'trifecta' ? ' → ' : ' - ';
+        const names = multiPicks.map((hid, i) => {
           const h = horses.find((x) => x.id === hid);
-          return `${i + 1}着:${hid}番 ${h?.name || ''}`;
-        }).join(' / ');
-        const est = estimateTrifectaOdds(horses);
+          const prefix = selectedBetType === 'trifecta' ? `${i + 1}着:` : '';
+          return `${prefix}${hid}番 ${h?.name || ''}`;
+        }).join(sep);
+        const est = estimateMultiOdds(selectedBetType, horses, multiPicks);
 
         pendingBetPayload = {
-          type: 'trifecta',
-          horses: [...trifectaPicks],
-          horseId: trifectaPicks[0],
+          type: selectedBetType,
+          horses: [...multiPicks],
+          horseId: multiPicks[0],
           amount,
         };
-        $('confirmBetType').textContent = '三連単（1→2→3着）';
+        $('confirmBetType').textContent = BET_TYPE_LABEL[selectedBetType];
         $('confirmHorses').textContent = names;
         $('confirmOdds').textContent = `目安 ${est.toFixed(1)}倍`;
       } else {
@@ -828,15 +897,14 @@
           return;
         }
         const h = horses.find((x) => x.id === selectedHorseId);
-        const isWin = selectedBetType === 'win';
-        const oddsVal = isWin ? h?.odds?.win : h?.odds?.place;
+        const oddsVal = selectedBetType === 'win' ? h?.odds?.win : h?.odds?.place;
 
         pendingBetPayload = {
           type: selectedBetType,
           horseId: selectedHorseId,
           amount,
         };
-        $('confirmBetType').textContent = isWin ? '単勝（1着）' : '複勝（3着以内）';
+        $('confirmBetType').textContent = BET_TYPE_LABEL[selectedBetType];
         $('confirmHorses').textContent = `${selectedHorseId}番 ${h?.name || ''}`;
         $('confirmOdds').textContent = `${Number(oddsVal || 1).toFixed(1)}倍`;
       }
@@ -861,7 +929,7 @@
 
     function toggleReady() {
       const me = roomState?.players?.find((p) => p.id === socket.id);
-      if (!me || me.eliminated || me.money <= 0) return;
+      if (!me || me.eliminated) return;
       socket.emit('player:setReady', { ready: !Boolean(me.ready) });
     }
 
