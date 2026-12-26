@@ -107,6 +107,35 @@ function buildRace(raceNo) {
   };
 }
 
+// 券種ごとの目安倍率計算
+function calcQuinellaOdds(horses, ids) {
+  const h1 = horses.find((h) => h.id === ids[0]);
+  const h2 = horses.find((h) => h.id === ids[1]);
+  const o1 = Number(h1?.odds?.win || 3);
+  const o2 = Number(h2?.odds?.win || 4);
+  return Math.max(2.0, Math.round(o1 * o2 * 0.42 * 10) / 10);
+}
+
+function calcTrioOdds(horses, ids) {
+  const h1 = horses.find((h) => h.id === ids[0]);
+  const h2 = horses.find((h) => h.id === ids[1]);
+  const h3 = horses.find((h) => h.id === ids[2]);
+  const o1 = Number(h1?.odds?.win || 3);
+  const o2 = Number(h2?.odds?.win || 4);
+  const o3 = Number(h3?.odds?.win || 5);
+  return Math.max(3.5, Math.round(o1 * o2 * o3 * 0.16 * 10) / 10);
+}
+
+function calcTrifectaOdds(horses, ids) {
+  const h1 = horses.find((h) => h.id === ids[0]);
+  const h2 = horses.find((h) => h.id === ids[1]);
+  const h3 = horses.find((h) => h.id === ids[2]);
+  const o1 = Number(h1?.odds?.win || 3);
+  const o2 = Number(h2?.odds?.win || 4);
+  const o3 = Number(h3?.odds?.win || 5);
+  return Math.max(8.0, Math.round(o1 * o2 * o3 * 0.55 * 10) / 10);
+}
+
 const rooms = new Map();
 
 function getOrCreateRoom(roomId) {
@@ -145,7 +174,7 @@ function serializeRoom(room) {
     name: p.name,
     money: p.money,
     ready: Boolean(p.ready),
-    eliminated: Boolean(p.eliminated || p.money <= 0),
+    eliminated: Boolean(p.eliminated), // 払戻後のみ true になる
   }));
 
   return {
@@ -162,6 +191,7 @@ function serializeRoom(room) {
       distanceType: room.race.distanceType,
       conditionTrack: room.race.conditionTrack,
       horses: room.race.horses,
+      bets: room.race.bets,
       totalWinPool: room.race.totalWinPool,
       totalPlacePool: room.race.totalPlacePool,
       betsCount: room.race.bets.length,
@@ -184,7 +214,9 @@ function getRoomOfSocket(socket) {
 function settleRace(room) {
   const { horses, bets, finishOrder } = room.race;
   const firstId = finishOrder[0];
+  const top2Sorted = finishOrder.slice(0, 2).slice().sort((a, b) => a - b).join('-');
   const top3Ids = finishOrder.slice(0, 3);
+  const top3Sorted = top3Ids.slice().sort((a, b) => a - b).join('-');
   const trifectaKey = top3Ids.join('-');
 
   const wonByPlayer = new Map();
@@ -202,22 +234,19 @@ function settleRace(room) {
       payout = Math.round(bet.amount * Number(horse?.odds?.win || 1));
     } else if (bet.type === 'place' && top3Ids.includes(bet.horseId)) {
       payout = Math.round(bet.amount * Number(horse?.odds?.place || 1));
+    } else if (bet.type === 'quinella' && Array.isArray(bet.horses)) {
+      const key = bet.horses.slice().sort((a, b) => a - b).join('-');
+      if (key === top2Sorted) {
+        payout = Math.round(bet.amount * calcQuinellaOdds(horses, bet.horses));
+      }
+    } else if (bet.type === 'trio' && Array.isArray(bet.horses)) {
+      const key = bet.horses.slice().sort((a, b) => a - b).join('-');
+      if (key === top3Sorted) {
+        payout = Math.round(bet.amount * calcTrioOdds(horses, bet.horses));
+      }
     } else if (bet.type === 'trifecta' && Array.isArray(bet.horses)) {
       if (bet.horses.join('-') === trifectaKey) {
-        const h1 = horses.find((h) => h.id === bet.horses[0]);
-        const h2 = horses.find((h) => h.id === bet.horses[1]);
-        const h3 = horses.find((h) => h.id === bet.horses[2]);
-        const mult = Math.max(
-          8,
-          Math.round(
-            Number(h1?.odds?.win || 3) *
-              Number(h2?.odds?.win || 4) *
-              Number(h3?.odds?.win || 5) *
-              0.55 *
-              10
-          ) / 10
-        );
-        payout = Math.round(bet.amount * mult);
+        payout = Math.round(bet.amount * calcTrifectaOdds(horses, bet.horses));
       }
     }
 
@@ -232,6 +261,7 @@ function settleRace(room) {
     }
   }
 
+  // レース結果確定（払戻後）に初めて 0 pts をゲームオーバー判定にする
   const newlyEliminated = [];
   for (const player of room.players.values()) {
     if (player.money <= 0) {
@@ -289,8 +319,7 @@ function startNextRace(room) {
   room.winners = [];
   room.race = buildRace(nextNo);
   for (const player of room.players.values()) {
-    player.ready = player.money <= 0 ? true : false;
-    if (player.money <= 0) player.eliminated = true;
+    player.ready = player.eliminated ? true : false;
   }
   broadcastRoom(room);
 }
@@ -348,10 +377,9 @@ function startRace(room) {
       if (h.style === '差し' && ratio >= 0.55) styleBoost = 0.9;
       if (h.style === '追込' && ratio >= 0.7) styleBoost = 1.4;
 
-      // 能力差の影響を小さくし、ランダムな波（波乱）を大きくして最後まで読めない展開に
       const baseSpeed = 2.6 + (h.power - 12) * 0.05 + styleBoost;
-      const surge = Math.random() < 0.1 ? 2.4 : 0; // たまに大外一気の加速
-      const fatigue = Math.random() < 0.08 ? -1.4 : 0; // たまに失速
+      const surge = Math.random() < 0.1 ? 2.4 : 0;
+      const fatigue = Math.random() < 0.08 ? -1.4 : 0;
       const noise = (Math.random() - 0.48) * 3.8;
       const step = Math.max(0.45, baseSpeed + noise + surge + fatigue);
 
@@ -389,7 +417,7 @@ function startRace(room) {
 
 function checkAllReadyAndStart(room) {
   if (!room || room.phase !== 'betting') return;
-  const alivePlayers = Array.from(room.players.values()).filter((p) => !p.eliminated && p.money > 0);
+  const alivePlayers = Array.from(room.players.values()).filter((p) => !p.eliminated);
   if (alivePlayers.length > 0 && alivePlayers.every((p) => Boolean(p.ready))) {
     startRace(room);
   }
@@ -444,31 +472,47 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'betting') return;
 
     const player = room.players.get(socket.id);
-    if (!player || player.eliminated || player.money <= 0) return;
+    if (!player || player.eliminated) return;
 
     const betAmount = Math.floor(Number(amount || 0));
     if (betAmount < 100 || player.money < betAmount) return;
 
-    const betType = type === 'place' || type === 'trifecta' ? type : 'win';
+    const allowedTypes = ['win', 'place', 'quinella', 'trio', 'trifecta'];
+    const betType = allowedTypes.includes(type) ? type : 'win';
     let targetHorseId = Number(horseId) || 1;
     let targetHorses = null;
+    let estOdds = 1;
 
-    if (betType === 'trifecta') {
+    if (betType === 'quinella') {
+      if (!Array.isArray(horses) || horses.length !== 2) return;
+      const nums = horses.map((n) => Number(n));
+      if (nums.some((n) => n < 1 || n > 8) || new Set(nums).size !== 2) return;
+      targetHorses = nums.sort((a, b) => a - b);
+      targetHorseId = targetHorses[0];
+      estOdds = calcQuinellaOdds(room.race.horses, targetHorses);
+    } else if (betType === 'trio') {
+      if (!Array.isArray(horses) || horses.length !== 3) return;
+      const nums = horses.map((n) => Number(n));
+      if (nums.some((n) => n < 1 || n > 8) || new Set(nums).size !== 3) return;
+      targetHorses = nums.sort((a, b) => a - b);
+      targetHorseId = targetHorses[0];
+      estOdds = calcTrioOdds(room.race.horses, targetHorses);
+    } else if (betType === 'trifecta') {
       if (!Array.isArray(horses) || horses.length !== 3) return;
       const nums = horses.map((n) => Number(n));
       if (nums.some((n) => n < 1 || n > 8) || new Set(nums).size !== 3) return;
       targetHorses = nums;
       targetHorseId = nums[0];
-    } else if (targetHorseId < 1 || targetHorseId > 8) {
-      return;
+      estOdds = calcTrifectaOdds(room.race.horses, targetHorses);
+    } else {
+      if (targetHorseId < 1 || targetHorseId > 8) return;
+      const h = room.race.horses.find((x) => x.id === targetHorseId);
+      estOdds = Number(betType === 'win' ? h?.odds?.win : h?.odds?.place) || 1;
     }
 
+    // ここでは所持金を引くだけ。0 pts になってもまだゲームオーバーにしない！
     player.money -= betAmount;
-    if (player.money <= 0) {
-      player.money = 0;
-      player.eliminated = true;
-      player.ready = true;
-    }
+    if (player.money < 0) player.money = 0;
 
     room.race.bets.push({
       playerId: player.id,
@@ -476,15 +520,20 @@ io.on('connection', (socket) => {
       horseId: targetHorseId,
       horses: targetHorses,
       amount: betAmount,
+      odds: estOdds,
     });
 
     if (betType === 'win') room.race.totalWinPool += betAmount;
     if (betType === 'place') room.race.totalPlacePool += betAmount;
 
     const betLabel =
-      betType === 'trifecta'
-        ? `三連単 ${targetHorses.join('→')}`
-        : `${targetHorseId}番 ${betType === 'win' ? '単勝' : '複勝'}`;
+      betType === 'quinella'
+        ? `馬連 ${targetHorses.join('-')}`
+        : betType === 'trio'
+          ? `三連複 ${targetHorses.join('-')}`
+          : betType === 'trifecta'
+            ? `三連単 ${targetHorses.join('→')}`
+            : `${targetHorseId}番 ${betType === 'win' ? '単勝' : '複勝'}`;
     room.race.logs.push(`${player.name} が ${betLabel} に ${betAmount.toLocaleString()} pts 投票`);
 
     broadcastRoom(room);
@@ -496,7 +545,7 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'betting') return;
 
     const player = room.players.get(socket.id);
-    if (!player || player.eliminated || player.money <= 0) return;
+    if (!player || player.eliminated) return;
 
     player.ready = Boolean(ready);
     room.race.logs.push(
