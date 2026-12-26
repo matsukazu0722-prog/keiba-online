@@ -377,6 +377,47 @@
     </div>
   </div>
 
+  <!-- 最初の名前入力モーダル -->
+  <div id="welcomeModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="newspaper-border rounded-2xl bg-[#141a24] max-w-sm w-full p-5 space-y-4">
+      <div class="text-center space-y-1">
+        <div class="text-[11px] tracking-[0.2em] text-amber-300 font-bold uppercase">Welcome</div>
+        <h2 class="font-newspaper text-2xl font-extrabold text-white">KEIBA ONLINE</h2>
+        <p class="text-xs text-slate-400">まずはプレイヤー名とルームを決めて入室しよう</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="welcomeNameInput" class="block text-xs text-slate-300 mb-1">プレイヤー名（最大12文字）</label>
+          <input id="welcomeNameInput" type="text" maxlength="12" placeholder="例: かずき"
+            class="w-full px-3 py-2.5 rounded-lg bg-[#0a0e14] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label for="welcomeRoomInput" class="block text-xs text-slate-300 mb-1">ルームID</label>
+            <input id="welcomeRoomInput" type="text" maxlength="6" placeholder="7222"
+              class="w-full px-3 py-2.5 rounded-lg bg-[#0a0e14] border border-white/15 text-sm font-mono-num text-white focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label for="welcomeRoundsSelect" class="block text-xs text-slate-300 mb-1">ラウンド数</label>
+            <select id="welcomeRoundsSelect"
+              class="w-full px-2.5 py-2.5 rounded-lg bg-[#0a0e14] border border-white/15 text-sm font-bold text-amber-200 focus:outline-none focus:border-amber-400">
+              <option value="3">3R</option>
+              <option value="5" selected>5R</option>
+              <option value="7">7R</option>
+              <option value="10">10R</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <button id="welcomeEnterBtn" type="button"
+        class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm transition cursor-pointer">
+        この名前で参加する
+      </button>
+    </div>
+  </div>
+
   <script>
     const WAKU_HEX = {
       1: '#f8fafc', 2: '#334155', 3: '#ef4444', 4: '#3b82f6',
@@ -408,6 +449,7 @@
     const $ = (id) => document.getElementById(id);
 
     let roomState = null;
+    let hasEntered = false;
     let selectedHorseId = null; // 単勝・複勝用（未選択は null）
     let trifectaPicks = [null, null, null]; // [1着, 2着, 3着]
     let selectedBetType = 'win';
@@ -442,8 +484,10 @@
       return (q || localStorage.getItem('keiba_room') || '7222').replace(/[^0-9A-Za-z]/g, '').slice(0, 6) || '7222';
     }
 
-    $('playerNameInput').value = getSavedName();
+    $('playerNameInput').value = localStorage.getItem('keiba_name') || '';
     $('roomCodeInput').value = getSavedRoom();
+    $('welcomeNameInput').value = localStorage.getItem('keiba_name') || '';
+    $('welcomeRoomInput').value = getSavedRoom();
 
     function estimateTrifectaOdds(horses) {
       const h1 = horses.find((h) => h.id === trifectaPicks[0]);
@@ -829,6 +873,25 @@
       socket.emit('room:resetSeries', { maxRounds });
     }
 
+    $('welcomeEnterBtn').addEventListener('click', () => {
+      const name = ($('welcomeNameInput').value || '').trim().slice(0, 12);
+      if (!name) {
+        alert('プレイヤー名を入力してください。');
+        return;
+      }
+      const roomId = ($('welcomeRoomInput').value || '7222').replace(/[^0-9A-Za-z]/g, '').slice(0, 6) || '7222';
+      const maxRounds = Number($('welcomeRoundsSelect').value || 5);
+
+      $('playerNameInput').value = name;
+      $('roomCodeInput').value = roomId;
+      $('maxRoundsSelect').value = String(maxRounds);
+
+      hasEntered = true;
+      $('welcomeModal').classList.add('hidden');
+      $('welcomeModal').classList.remove('flex');
+      joinRoom();
+    });
+
     $('maxRoundsSelect').addEventListener('change', (e) => {
       socket.emit('room:setMaxRounds', { maxRounds: Number(e.target.value) });
     });
@@ -845,7 +908,12 @@
       $('guideModal').classList.remove('flex');
     });
 
-    $('joinRoomBtn').addEventListener('click', joinRoom);
+    $('joinRoomBtn').addEventListener('click', () => {
+      hasEntered = true;
+      $('welcomeModal').classList.add('hidden');
+      $('welcomeModal').classList.remove('flex');
+      joinRoom();
+    });
     if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').addEventListener('click', openBetConfirmModal);
     if ($('placeBetBtnMobile')) $('placeBetBtnMobile').addEventListener('click', openBetConfirmModal);
     if ($('readyBtnDesktop')) $('readyBtnDesktop').addEventListener('click', toggleReady);
@@ -866,7 +934,9 @@
 
     socket.on('connect', () => {
       $('connStatus').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> CONNECTED';
-      joinRoom();
+      if (hasEntered) {
+        joinRoom();
+      }
     });
 
     socket.on('disconnect', () => {
