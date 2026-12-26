@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>KEIBA ONLINE // 競馬新聞＆実況ボード</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="/socket.io/socket.io.js"></script>
@@ -27,6 +27,11 @@
       color: var(--ink);
       font-family: 'Noto Sans JP', sans-serif;
       min-height: 100vh;
+      padding-bottom: calc(116px + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 1280px) {
+      body { padding-bottom: 24px; }
     }
 
     .font-newspaper { font-family: 'Shippori Mincho', serif; }
@@ -34,7 +39,7 @@
 
     .newspaper-border {
       border: 1px solid var(--line-subtle);
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
     }
     .double-rule-gold {
       border-top: 2px solid var(--gold);
@@ -53,7 +58,7 @@
 
     @keyframes horse-gallop {
       0%, 100% { transform: translateY(0px) rotate(-2deg); }
-      50% { transform: translateY(-4px) rotate(2.5deg); }
+      50% { transform: translateY(-3.5px) rotate(2.5deg); }
     }
     .horse-gallop { animation: horse-gallop 0.2s infinite ease-in-out; }
 
@@ -79,19 +84,23 @@
       background-size: 14px 14px, 100% 100%;
     }
 
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    .mobile-dock {
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0c1017; }
     ::-webkit-scrollbar-thumb { background: #293344; border-radius: 999px; }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-400/30 selection:text-amber-200">
-  <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-4">
+  <div class="max-w-7xl mx-auto px-2.5 sm:px-6 py-3 sm:py-4 space-y-3 sm:space-y-4">
 
     <!-- 新聞マストヘッド -->
-    <header class="newspaper-border rounded-2xl bg-[#11161f]/95 backdrop-blur p-4 sm:p-5">
-      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+    <header class="newspaper-border rounded-2xl bg-[#11161f]/95 backdrop-blur p-3.5 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
         <div class="space-y-1">
-          <div class="flex items-center gap-2 text-[11px] tracking-[0.22em] text-amber-300/90 font-bold uppercase">
+          <div class="flex items-center gap-2 text-[10px] sm:text-[11px] tracking-[0.2em] text-amber-300/90 font-bold uppercase">
             <span>Daily Racing Gazette</span>
             <span class="opacity-40">//</span>
             <span id="connStatus" class="inline-flex items-center gap-1.5 text-emerald-400">
@@ -99,52 +108,52 @@
               CONNECTING
             </span>
           </div>
-          <div class="flex flex-wrap items-baseline gap-3">
-            <h1 class="font-newspaper text-2xl sm:text-3xl font-extrabold tracking-wider text-white">
+          <div class="flex flex-wrap items-baseline gap-2 sm:gap-3">
+            <h1 class="font-newspaper text-xl sm:text-3xl font-extrabold tracking-wider text-white">
               KEIBA ONLINE
             </h1>
-            <span id="raceMetaBadge" class="text-xs sm:text-sm px-2.5 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 text-amber-200 font-bold">
-              Room: ---- / 第1R / 芝・中距離（馬場:良）
+            <span id="raceMetaBadge" class="text-[11px] sm:text-sm px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 text-amber-200 font-bold">
+              Room: ---- / 第1R / 芝・中距離
             </span>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <input id="playerNameInput" type="text" maxlength="12" placeholder="名前（最大12文字）"
-            class="w-36 sm:w-40 px-3 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
-          <input id="roomCodeInput" type="text" maxlength="6" placeholder="Room ID (例:7222)"
-            class="w-28 sm:w-32 px-3 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
+        <div class="grid grid-cols-[1fr_5.5rem_auto] sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+          <input id="playerNameInput" type="text" maxlength="12" placeholder="名前"
+            class="min-w-0 sm:w-40 px-2.5 sm:px-3 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
+          <input id="roomCodeInput" type="text" maxlength="6" placeholder="Room"
+            class="w-full sm:w-28 px-2.5 sm:px-3 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
           <button id="joinRoomBtn"
-            class="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm transition cursor-pointer">
-            入室 / 同期
+            class="px-3.5 sm:px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap">
+            入室
           </button>
         </div>
       </div>
 
-      <div class="mt-4 pt-3 double-rule-gold grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-        <div class="bg-[#0b0f16] rounded-lg px-3 py-2 border border-white/10">
-          <div class="text-slate-400">所持資金</div>
-          <div id="moneyDisplay" class="font-mono-num text-base font-extrabold text-amber-300">10,000 pts</div>
+      <div class="mt-3 pt-2.5 double-rule-gold grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3 text-xs">
+        <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
+          <div class="text-[10px] sm:text-xs text-slate-400">所持資金</div>
+          <div id="moneyDisplay" class="font-mono-num text-sm sm:text-base font-extrabold text-amber-300">10,000 pts</div>
         </div>
-        <div class="bg-[#0b0f16] rounded-lg px-3 py-2 border border-white/10">
-          <div class="text-slate-400">総投票プール（単/複）</div>
-          <div id="poolDisplay" class="font-mono-num text-xs sm:text-sm font-bold text-sky-300 mt-1">0 / 0</div>
+        <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
+          <div class="text-[10px] sm:text-xs text-slate-400">プール（単/複）</div>
+          <div id="poolDisplay" class="font-mono-num text-xs sm:text-sm font-bold text-sky-300 mt-0.5">0 / 0</div>
         </div>
-        <div class="bg-[#0b0f16] rounded-lg px-3 py-2 border border-white/10">
-          <div class="text-slate-400">フェーズ / 残り</div>
-          <div class="flex items-center gap-2 mt-0.5">
-            <span id="phaseBadge" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">投票受付中</span>
-            <span id="timerDisplay" class="font-mono-num text-base font-extrabold text-white">45s</span>
+        <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
+          <div class="text-[10px] sm:text-xs text-slate-400">残り時間</div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="phaseBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] sm:text-xs">投票中</span>
+            <span id="timerDisplay" class="font-mono-num text-sm sm:text-base font-extrabold text-white">45s</span>
           </div>
         </div>
-        <div class="bg-[#0b0f16] rounded-lg px-3 py-2 border border-white/10 flex items-center justify-between gap-2">
+        <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10 flex items-center justify-between gap-1.5">
           <div>
-            <div class="text-slate-400">参加者</div>
-            <div id="playersCount" class="font-mono-num text-base font-extrabold text-white">0人</div>
+            <div class="text-[10px] sm:text-xs text-slate-400">参加</div>
+            <div id="playersCount" class="font-mono-num text-sm sm:text-base font-extrabold text-white">0人</div>
           </div>
           <button id="startRaceBtn"
-            class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-xs transition cursor-pointer">
-            今すぐ発走
+            class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-[11px] sm:text-xs transition cursor-pointer whitespace-nowrap">
+            発走
           </button>
         </div>
       </div>
@@ -152,37 +161,38 @@
 
     <!-- 実況コース -->
     <section class="newspaper-border rounded-2xl bg-[#11161f] overflow-hidden">
-      <div class="px-4 py-2.5 bg-[#0c1017] border-b border-white/10 flex items-center justify-between text-xs">
+      <div class="px-3 sm:px-4 py-2 bg-[#0c1017] border-b border-white/10 flex items-center justify-between text-[11px] sm:text-xs">
         <div class="flex items-center gap-2 font-bold tracking-wider text-amber-200">
           <span>LIVE TRACK</span>
           <span id="trackConditionText" class="text-slate-400 font-normal">芝・良 / 中距離</span>
         </div>
-        <div class="flex items-center gap-3 text-slate-400">
-          <span>GATE</span>
-          <span class="text-amber-300 font-bold">FINISH ▶</span>
-        </div>
+        <span class="text-amber-300 font-bold">GOAL ▶</span>
       </div>
-      <div id="trackContainer" class="track-turf relative p-3 space-y-1.5">
-        <div class="pointer-events-none absolute top-0 bottom-0 right-10 sm:right-14 w-1.5 border-r-2 border-dashed border-amber-300/80 z-10"></div>
-        <div id="lanesList" class="space-y-1.5"></div>
+      <div id="trackContainer" class="track-turf relative p-2 sm:p-3 space-y-1">
+        <div class="pointer-events-none absolute top-0 bottom-0 right-5 sm:right-14 w-1 border-r-2 border-dashed border-amber-300/80 z-10"></div>
+        <div id="lanesList" class="space-y-1"></div>
       </div>
     </section>
 
     <!-- 出走表 ＋ 投票＆ログ -->
-    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4">
       <section class="xl:col-span-8 newspaper-border rounded-2xl bg-[#141a24] overflow-hidden">
-        <div class="px-4 py-3 bg-[#1b2330] border-b border-amber-400/30 flex flex-wrap items-center justify-between gap-2">
+        <div class="px-3 sm:px-4 py-2.5 bg-[#1b2330] border-b border-amber-400/30 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 text-[11px] font-black bg-amber-400 text-slate-950 rounded">出走表</span>
-            <h2 class="font-newspaper text-lg font-extrabold tracking-wide">本紙オッズ＆能力ランク</h2>
+            <span class="px-2 py-0.5 text-[10px] sm:text-[11px] font-black bg-amber-400 text-slate-950 rounded">出走表</span>
+            <h2 class="font-newspaper text-base sm:text-lg font-extrabold tracking-wide">本紙オッズ＆能力</h2>
           </div>
-          <div class="text-[11px] text-slate-400">速/持/瞬/根（S〜E）と適性をチェック</div>
+          <div class="text-[10px] sm:text-[11px] text-slate-400">速/持/瞬/根</div>
         </div>
 
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+        <!-- スマホ用カード一覧 -->
+        <div id="entriesCardsMobile" class="sm:hidden divide-y divide-white/10"></div>
+
+        <!-- PC/タブレット用テーブル -->
+        <div class="hidden sm:block overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
             <thead>
-              <tr class="bg-[#0d1219] text-slate-400 border-b border-white/10">
+              <tr class="bg-[#0d1219] text-slate-400 border-b border-white/10 text-xs">
                 <th class="py-2.5 px-3 w-12">番</th>
                 <th class="py-2.5 px-3">馬名 / 調子・適性</th>
                 <th class="py-2.5 px-2 text-center">脚質</th>
@@ -197,54 +207,81 @@
         </div>
       </section>
 
-      <aside class="xl:col-span-4 space-y-4">
-        <div class="newspaper-border rounded-2xl bg-[#141a24] p-4 space-y-3">
+      <aside class="xl:col-span-4 space-y-3 sm:space-y-4">
+        <!-- PC向けマークシート（スマホは下部固定ドックをメイン利用） -->
+        <div class="hidden xl:block newspaper-border rounded-2xl bg-[#141a24] p-4 space-y-3">
           <div class="flex items-center justify-between border-b border-white/10 pb-2">
             <h2 class="font-newspaper text-lg font-bold text-amber-200">マークシート投票</h2>
-            <span id="selectedHorseLabel" class="text-xs text-slate-300">未選択</span>
+            <span id="selectedHorseLabelDesktop" class="text-xs text-slate-300">未選択</span>
           </div>
 
           <div class="grid grid-cols-2 gap-2">
             <button type="button" data-bet-type="win"
-              class="bet-type-btn py-2 rounded-lg font-bold text-xs border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">
+              class="bet-type-btn py-2.5 rounded-lg font-bold text-xs border bg-amber-400 text-slate-950 border-amber-300 cursor-pointer">
               単勝（1着）
             </button>
             <button type="button" data-bet-type="place"
-              class="bet-type-btn py-2 rounded-lg font-bold text-xs border bg-white/5 text-slate-200 border-white/15 cursor-pointer">
+              class="bet-type-btn py-2.5 rounded-lg font-bold text-xs border bg-white/5 text-slate-200 border-white/15 cursor-pointer">
               複勝（3着以内）
             </button>
           </div>
 
           <div class="grid grid-cols-4 gap-1.5">
-            <button type="button" data-stake="100" class="stake-chip py-1.5 rounded bg-white/5 hover:bg-amber-400/20 border border-white/15 font-mono-num text-xs font-bold cursor-pointer">+100</button>
-            <button type="button" data-stake="500" class="stake-chip py-1.5 rounded bg-white/5 hover:bg-amber-400/20 border border-white/15 font-mono-num text-xs font-bold cursor-pointer">+500</button>
-            <button type="button" data-stake="1000" class="stake-chip py-1.5 rounded bg-white/5 hover:bg-amber-400/20 border border-white/15 font-mono-num text-xs font-bold cursor-pointer">+1,000</button>
-            <button type="button" data-stake="clear" class="stake-chip py-1.5 rounded bg-white/5 hover:bg-rose-500/20 border border-white/15 text-xs text-slate-300 cursor-pointer">クリア</button>
+            <button type="button" data-stake="100" class="stake-chip py-2 rounded bg-white/5 hover:bg-amber-400/20 border border-white/15 font-mono-num text-xs font-bold cursor-pointer">+100</button>
+            <button type="button" data-stake="500" class="stake-chip py-2 rounded bg-white/5 hover:bg-amber-400/20 border border-white/15 font-mono-num text-xs font-bold cursor-pointer">+500</button>
+            <button type="button" data-stake="1000" class="stake-chip py-2 rounded bg-white/5 hover:bg-amber-400/20 border border-white/15 font-mono-num text-xs font-bold cursor-pointer">+1,000</button>
+            <button type="button" data-stake="clear" class="stake-chip py-2 rounded bg-white/5 hover:bg-rose-500/20 border border-white/15 text-xs text-slate-300 cursor-pointer">クリア</button>
           </div>
 
           <div class="flex items-center gap-2">
-            <input id="betAmountInput" type="number" min="100" step="100" value="500"
-              class="w-full px-3 py-2 rounded-lg bg-[#0b0f16] border border-white/15 font-mono-num text-sm text-amber-300 focus:outline-none focus:border-amber-400" />
-            <button id="placeBetBtn"
-              class="shrink-0 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-sm transition cursor-pointer">
+            <input id="betAmountInputDesktop" type="number" min="100" step="100" value="500" inputmode="numeric"
+              class="w-full px-3 py-2.5 rounded-lg bg-[#0b0f16] border border-white/15 font-mono-num text-sm text-amber-300 focus:outline-none focus:border-amber-400" />
+            <button id="placeBetBtnDesktop"
+              class="shrink-0 px-4 py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-sm transition cursor-pointer">
               投票確定
             </button>
           </div>
-
-          <div class="pt-2 border-t border-white/10">
-            <div class="text-[11px] text-slate-400 mb-1.5">ルーム参加者残高</div>
-            <div id="playersList" class="space-y-1 text-xs"></div>
-          </div>
         </div>
 
-        <div class="newspaper-border rounded-2xl bg-[#141a24] p-4 space-y-2.5">
+        <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
+          <div class="text-xs font-bold text-slate-300">ルーム参加者残高</div>
+          <div id="playersList" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-1.5 text-xs"></div>
+        </div>
+
+        <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
           <div class="flex items-center justify-between border-b border-white/10 pb-2">
-            <h2 class="font-newspaper text-base font-bold text-slate-200">実況・ルームログ</h2>
+            <h2 class="font-newspaper text-sm sm:text-base font-bold text-slate-200">実況・ルームログ</h2>
             <span id="betsCountLabel" class="text-[11px] text-slate-400">投票数: 0</span>
           </div>
-          <div id="feedLog" class="h-48 overflow-y-auto space-y-1.5 text-xs font-mono-num text-slate-300"></div>
+          <div id="feedLog" class="h-36 sm:h-48 overflow-y-auto space-y-1.5 text-xs font-mono-num text-slate-300"></div>
         </div>
       </aside>
+    </div>
+  </div>
+
+  <!-- スマホ用 下部固定投票ドック -->
+  <div class="xl:hidden fixed inset-x-0 bottom-0 z-40 bg-[#0d121a]/95 backdrop-blur-md border-t border-amber-400/35 px-3 pt-2 mobile-dock">
+    <div class="max-w-3xl mx-auto space-y-1.5">
+      <div class="flex items-center justify-between gap-2 text-xs">
+        <span id="selectedHorseLabelMobile" class="font-bold text-amber-200 truncate">未選択</span>
+        <div class="flex items-center gap-1 shrink-0">
+          <button type="button" data-bet-type="win"
+            class="bet-type-btn px-2.5 py-1 rounded font-bold text-[11px] border bg-amber-400 text-slate-950 border-amber-300">単勝</button>
+          <button type="button" data-bet-type="place"
+            class="bet-type-btn px-2.5 py-1 rounded font-bold text-[11px] border bg-white/5 text-slate-200 border-white/15">複勝</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-[1fr_auto_auto_auto] items-center gap-1.5">
+        <input id="betAmountInputMobile" type="number" min="100" step="100" value="500" inputmode="numeric"
+          class="min-w-0 px-2.5 py-2 rounded-lg bg-[#070a0f] border border-white/15 font-mono-num text-sm text-amber-300 focus:outline-none focus:border-amber-400" />
+        <button type="button" data-stake="500" class="stake-chip px-2 py-2 rounded-lg bg-white/10 font-mono-num text-[11px] font-bold">+500</button>
+        <button type="button" data-stake="clear" class="stake-chip px-2 py-2 rounded-lg bg-white/5 text-[11px] text-slate-300">クリア</button>
+        <button id="placeBetBtnMobile"
+          class="px-3.5 py-2 rounded-lg bg-emerald-500 active:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs whitespace-nowrap">
+          投票確定
+        </button>
+      </div>
     </div>
   </div>
 
@@ -271,7 +308,7 @@
 
     function horseSvg(colorHex, running = false) {
       return `
-        <svg viewBox="0 0 64 36" class="w-14 h-8 shrink-0 horse-sprite ${running ? 'horse-gallop' : ''}" aria-hidden="true">
+        <svg viewBox="0 0 64 36" class="w-12 sm:w-14 h-7 sm:h-8 shrink-0 horse-sprite ${running ? 'horse-gallop' : ''}" aria-hidden="true">
           <path d="M12 22 L18 14 L34 12 L46 14 L54 10 L59 13 L53 18 L48 22 L52 33 L47 33 L43 24 L35 24 L37 33 L32 33 L29 24 L20 24 L15 33 L10 33 L15 23 L7 25 L6 21 Z"
                 fill="${colorHex}" stroke="#090c10" stroke-width="1.6" stroke-linejoin="round" />
           <circle cx="49" cy="14" r="1.6" fill="#fff" />
@@ -285,7 +322,7 @@
       const safeName = String(horse.name || '').replace(/"/g, '"');
       return `
         <img src="/horse-${id}.png" alt="${safeName}"
-             class="h-10 w-auto max-w-[104px] object-contain shrink-0 horse-sprite ${running ? 'horse-gallop' : ''}"
+             class="h-8 sm:h-10 w-auto max-w-[78px] sm:max-w-[104px] object-contain shrink-0 horse-sprite ${running ? 'horse-gallop' : ''}"
              onerror="this.outerHTML = horseSvg('${hex}', ${running});" />
       `;
     }
@@ -309,6 +346,18 @@
     $('playerNameInput').value = getSavedName();
     $('roomCodeInput').value = getSavedRoom();
 
+    function syncBetAmountInputs(value) {
+      const num = Math.max(0, Math.floor(Number(value) || 0));
+      if ($('betAmountInputDesktop')) $('betAmountInputDesktop').value = num;
+      if ($('betAmountInputMobile')) $('betAmountInputMobile').value = num;
+    }
+
+    function getBetAmount() {
+      const active = document.activeElement;
+      if (active && active.id === 'betAmountInputMobile') return Math.floor(Number(active.value) || 0);
+      return Math.floor(Number($('betAmountInputDesktop')?.value || $('betAmountInputMobile')?.value || 0));
+    }
+
     function joinRoom() {
       const name = ($('playerNameInput').value || getSavedName()).trim().slice(0, 12) || 'プレイヤー';
       const roomId = ($('roomCodeInput').value || getSavedRoom()).replace(/[^0-9A-Za-z]/g, '').slice(0, 6) || '7222';
@@ -325,8 +374,8 @@
       const horses = race?.horses || [];
       const isDirt = race?.surface === 'ダート';
 
-      $('trackContainer').className = `${isDirt ? 'track-dirt' : 'track-turf'} relative p-3 space-y-1.5`;
-      $('raceMetaBadge').textContent = `Room: ${id} / 第${race.raceNo}R / ${race.surface}・${race.distanceType}（馬場:${race.conditionTrack}）`;
+      $('trackContainer').className = `${isDirt ? 'track-dirt' : 'track-turf'} relative p-2 sm:p-3 space-y-1`;
+      $('raceMetaBadge').textContent = `Room: ${id} / 第${race.raceNo}R / ${race.surface}・${race.distanceType}`;
       $('trackConditionText').textContent = `${race.surface}・${race.conditionTrack} / ${race.distanceType}`;
       $('poolDisplay').textContent = `${Number(race.totalWinPool || 0).toLocaleString()} / ${Number(race.totalPlacePool || 0).toLocaleString()}`;
       $('timerDisplay').textContent = `${Math.max(0, timer)}s`;
@@ -337,37 +386,64 @@
       $('moneyDisplay').textContent = `${Number(me ? me.money : 10000).toLocaleString()} pts`;
 
       const phaseInfo = {
-        betting: ['投票受付中', 'bg-emerald-500/20 text-emerald-300'],
+        betting: ['投票中', 'bg-emerald-500/20 text-emerald-300'],
         racing: ['レース中', 'bg-rose-500/25 text-rose-300'],
-        result: ['確定・結果', 'bg-amber-400/20 text-amber-200'],
+        result: ['確定', 'bg-amber-400/20 text-amber-200'],
       }[phase] || ['待機中', 'bg-slate-500/20 text-slate-300'];
 
       $('phaseBadge').textContent = phaseInfo[0];
-      $('phaseBadge').className = `px-2 py-0.5 rounded font-bold ${phaseInfo[1]}`;
+      $('phaseBadge').className = `px-1.5 py-0.5 rounded font-bold text-[10px] sm:text-xs ${phaseInfo[1]}`;
       $('startRaceBtn').disabled = phase !== 'betting';
-      $('placeBetBtn').disabled = phase !== 'betting';
+      if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').disabled = phase !== 'betting';
+      if ($('placeBetBtnMobile')) $('placeBetBtnMobile').disabled = phase !== 'betting';
 
-      // コース描画（TRACK_LENGTH = 1000）
+      // コース描画
       const running = phase === 'racing';
+      const isMobile = window.innerWidth < 640;
       $('lanesList').innerHTML = horses.map((h) => {
         const ratio = Math.min(1, Math.max(0, Number(h.progress || 0) / 1000));
+        const baseOffset = isMobile ? 54 : 108;
+        const travelPct = isMobile ? 64 : 66;
         return `
-          <div class="relative h-12 rounded-lg bg-black/35 border border-white/10 flex items-center px-2 overflow-hidden">
-            <span class="waku-${h.id} w-6 h-6 rounded text-[11px] font-black flex items-center justify-center border shrink-0 z-10">${h.id}</span>
-            <span class="ml-2 text-[11px] font-bold text-white/85 truncate max-w-[92px] z-10">${h.name}</span>
+          <div class="relative h-10 sm:h-12 rounded-lg bg-black/35 border border-white/10 flex items-center px-1.5 sm:px-2 overflow-hidden">
+            <span class="waku-${h.id} w-5 h-5 sm:w-6 sm:h-6 rounded text-[10px] sm:text-[11px] font-black flex items-center justify-center border shrink-0 z-10">${h.id}</span>
+            <span class="ml-1.5 sm:ml-2 text-[10px] sm:text-[11px] font-bold text-white/85 truncate max-w-[54px] sm:max-w-[92px] z-10">${h.name}</span>
             <div class="absolute top-1/2 -translate-y-1/2 transition-all duration-100 ease-linear z-20"
-                 style="left: calc(108px + ${ratio * 66}%);">
+                 style="left: calc(${baseOffset}px + ${ratio * travelPct}%);">
               ${horseSpriteHtml(h, running)}
             </div>
           </div>
         `;
       }).join('');
 
-      // 出走表
       if (!horses.some((h) => h.id === selectedHorseId) && horses[0]) {
         selectedHorseId = horses[0].id;
       }
 
+      // スマホカード
+      $('entriesCardsMobile').innerHTML = horses.map((h) => {
+        const active = h.id === selectedHorseId;
+        const r = h.ranks || {};
+        return `
+          <button type="button" onclick="selectHorse(${h.id})"
+            class="w-full text-left p-3 flex items-center gap-2.5 transition ${active ? 'bg-amber-400/15' : 'bg-transparent'}">
+            <span class="waku-${h.id} w-7 h-7 rounded-md font-mono-num font-black text-xs flex items-center justify-center border shrink-0">${h.id}</span>
+            <img src="/horse-${h.id}.png" alt="" class="h-8 w-auto object-contain shrink-0" onerror="this.style.display='none';" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-sm text-white truncate">${h.name}</span>
+                <span class="font-mono-num text-xs font-extrabold text-amber-300 shrink-0">単 ${Number(h.odds?.win ?? 1).toFixed(1)}</span>
+              </div>
+              <div class="flex items-center justify-between text-[10px] text-slate-400 mt-0.5">
+                <span>${h.style}・${h.condition}（${h.surfaceApt}/${h.distanceApt}）</span>
+                <span class="font-mono-num text-sky-300">複 ${Number(h.odds?.place ?? 1).toFixed(1)} / ${r.speed || '-'}${r.stamina || '-'}${r.accel || '-'}${r.guts || '-'}</span>
+              </div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      // PCテーブル
       $('entriesTableBody').innerHTML = horses.map((h) => {
         const active = h.id === selectedHorseId;
         const r = h.ranks || {};
@@ -379,8 +455,7 @@
             <td class="py-2.5 px-3">
               <div class="flex items-center gap-2.5">
                 <img src="/horse-${h.id}.png" alt="${String(h.name || '').replace(/"/g, '"')}"
-                     class="h-7 w-auto object-contain shrink-0 hidden sm:block"
-                     onerror="this.style.display='none';" />
+                     class="h-7 w-auto object-contain shrink-0" onerror="this.style.display='none';" />
                 <div>
                   <div class="font-bold text-white">${h.name}</div>
                   <div class="text-[11px] text-slate-400">${h.condition} / 適:${h.surfaceApt}・${h.distanceApt}</div>
@@ -407,14 +482,16 @@
 
       const sel = horses.find((h) => h.id === selectedHorseId);
       const oddsVal = sel ? (selectedBetType === 'win' ? sel.odds?.win : sel.odds?.place) : 0;
-      $('selectedHorseLabel').textContent = sel
+      const labelText = sel
         ? `${sel.id}番 ${sel.name}（${selectedBetType === 'win' ? '単勝' : '複勝'} ${Number(oddsVal).toFixed(1)}倍）`
         : '未選択';
+      if ($('selectedHorseLabelDesktop')) $('selectedHorseLabelDesktop').textContent = labelText;
+      if ($('selectedHorseLabelMobile')) $('selectedHorseLabelMobile').textContent = labelText;
 
       $('playersList').innerHTML = players.map((p) => `
         <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/30 border border-white/10">
           <span class="truncate ${p.id === socket.id ? 'text-amber-300 font-bold' : 'text-slate-200'}">${p.name}</span>
-          <span class="font-mono-num text-slate-200">${Number(p.money).toLocaleString()} pts</span>
+          <span class="font-mono-num text-slate-200 shrink-0 ml-2">${Number(p.money).toLocaleString()} pts</span>
         </div>
       `).join('');
 
@@ -456,15 +533,24 @@
       render();
     };
 
+    function updateBetTypeButtons() {
+      document.querySelectorAll('.bet-type-btn').forEach((b) => {
+        const isActive = b.dataset.betType === selectedBetType;
+        const isMobileDock = Boolean(b.closest('.mobile-dock'));
+        b.className = isMobileDock
+          ? `bet-type-btn px-2.5 py-1 rounded font-bold text-[11px] border ${
+              isActive ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-white/5 text-slate-200 border-white/15'
+            }`
+          : `bet-type-btn py-2.5 rounded-lg font-bold text-xs border cursor-pointer ${
+              isActive ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-white/5 text-slate-200 border-white/15'
+            }`;
+      });
+    }
+
     document.querySelectorAll('.bet-type-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         selectedBetType = btn.dataset.betType;
-        document.querySelectorAll('.bet-type-btn').forEach((b) => {
-          const isActive = b.dataset.betType === selectedBetType;
-          b.className = `bet-type-btn py-2 rounded-lg font-bold text-xs border cursor-pointer ${
-            isActive ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-white/5 text-slate-200 border-white/15'
-          }`;
-        });
+        updateBetTypeButtons();
         render();
       });
     });
@@ -472,24 +558,31 @@
     document.querySelectorAll('.stake-chip').forEach((btn) => {
       btn.addEventListener('click', () => {
         if (btn.dataset.stake === 'clear') {
-          $('betAmountInput').value = 0;
+          syncBetAmountInputs(0);
         } else {
-          $('betAmountInput').value = Number($('betAmountInput').value || 0) + Number(btn.dataset.stake);
+          syncBetAmountInputs(getBetAmount() + Number(btn.dataset.stake));
         }
       });
     });
 
-    $('joinRoomBtn').addEventListener('click', joinRoom);
+    ['betAmountInputDesktop', 'betAmountInputMobile'].forEach((id) => {
+      const el = $(id);
+      if (el) el.addEventListener('input', (e) => syncBetAmountInputs(e.target.value));
+    });
 
-    $('placeBetBtn').addEventListener('click', () => {
-      const amount = Math.floor(Number($('betAmountInput').value || 0));
+    function submitBet() {
+      const amount = getBetAmount();
       if (amount < 100) return;
       socket.emit('bet:place', {
         type: selectedBetType,
         horseId: selectedHorseId,
         amount,
       });
-    });
+    }
+
+    $('joinRoomBtn').addEventListener('click', joinRoom);
+    if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').addEventListener('click', submitBet);
+    if ($('placeBetBtnMobile')) $('placeBetBtnMobile').addEventListener('click', submitBet);
 
     $('startRaceBtn').addEventListener('click', () => {
       socket.emit('race:startNow');
@@ -498,6 +591,10 @@
     $('closeResultBtn').addEventListener('click', () => {
       $('resultModal').classList.add('hidden');
       $('resultModal').classList.remove('flex');
+    });
+
+    window.addEventListener('resize', () => {
+      if (roomState) render();
     });
 
     socket.on('connect', () => {
