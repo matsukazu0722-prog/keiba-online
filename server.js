@@ -10,6 +10,7 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const TRACK_LENGTH = 1000;
 const INITIAL_MONEY = 10000;
+const MAX_DEBT = 10000; // 借金上限（-10,000 pts まで）
 const ALLOWED_ROUNDS = [3, 5, 7, 10];
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -107,7 +108,6 @@ function buildRace(raceNo) {
   };
 }
 
-// 券種ごとの目安倍率計算
 function calcQuinellaOdds(horses, ids) {
   const h1 = horses.find((h) => h.id === ids[0]);
   const h2 = horses.find((h) => h.id === ids[1]);
@@ -145,7 +145,8 @@ function getOrCreateRoom(roomId) {
       id: cleanId,
       phase: 'betting', // 'betting' | 'racing' | 'result' | 'finished'
       maxRounds: 5,
-      players: new Map(), // socketId -> { id, name, money, ready, eliminated }
+      players: new Map(), // socketId -> playerRecord
+      playerRecords: new Map(), // name -> { name, money, ready, eliminated, lastSocketId }
       race: buildRace(1),
       payouts: [],
       winners: [],
@@ -158,10 +159,8 @@ function getOrCreateRoom(roomId) {
 
 function computeWinners(players) {
   if (!players.length) return [];
-  const alive = players.filter((p) => !p.eliminated);
-  const pool = alive.length > 0 ? alive : players;
-  const maxMoney = Math.max(...pool.map((p) => p.money));
-  return pool.filter((p) => p.money === maxMoney).map((p) => ({
+  const maxMoney = Math.max(...players.map((p) => p.money));
+  return players.filter((p) => p.money === maxMoney).map((p) => ({
     id: p.id,
     name: p.name,
     money: p.money,
@@ -174,13 +173,14 @@ function serializeRoom(room) {
     name: p.name,
     money: p.money,
     ready: Boolean(p.ready),
-    eliminated: Boolean(p.eliminated), // 払戻後のみ true になる
+    eliminated: false, // 借金システムのためゲームオーバーなし
   }));
 
   return {
     id: room.id,
     phase: room.phase,
     maxRounds: room.maxRounds,
+    maxDebt: MAX_DEBT,
     timer: null,
     players,
     payouts: room.payouts,
@@ -261,16 +261,8 @@ function settleRace(room) {
     }
   }
 
-  // レース結果確定（払戻後）に初めて 0 pts をゲームオーバー判定にする
-  const newlyEliminated = [];
   for (const player of room.players.values()) {
-    if (player.money <= 0) {
-      player.money = 0;
-      if (!player.eliminated) {
-        player.eliminated = true;
-        newlyEliminated.push(player.name);
-      }
-    }
+    player.eliminated = false;
     player.ready = false;
   }
 
@@ -280,7 +272,7 @@ function settleRace(room) {
     won: wonByPlayer.get(p.id) || 0,
     lost: lostByPlayer.get(p.id) || 0,
     money: p.money,
-    eliminated: Boolean(p.eliminated),
+    eliminated: false,
   }));
 
   const top3Labels = top3Ids
@@ -288,16 +280,10 @@ function settleRace(room) {
     .join(' / ');
   room.race.logs.push(`確定！ ${top3Labels}`);
 
-  if (newlyEliminated.length > 0) {
-    room.race.logs.push(`💀 ゲームオーバー：${newlyEliminated.join('、')}`);
-  }
-
   const playersList = Array.from(room.players.values());
-  const alivePlayers = playersList.filter((p) => !p.eliminated);
   const isFinalRound = room.race.raceNo >= room.maxRounds;
-  const noSurvivorsLeft = playersList.length > 0 && alivePlayers.length === 0;
 
-  if (isFinalRound || noSurvivorsLeft) {
+  if (isFinalRound) {
     room.phase = 'finished';
     room.winners = computeWinners(playersList);
     const winnerNames = room.winners.map((w) => `${w.name}（${w.money.toLocaleString()} pts）`).join(' / ');
@@ -319,7 +305,8 @@ function startNextRace(room) {
   room.winners = [];
   room.race = buildRace(nextNo);
   for (const player of room.players.values()) {
-    player.ready = player.eliminated ? true : false;
+    player.ready = false;
+    player.eliminated = false;
   }
   broadcastRoom(room);
 }
@@ -338,6 +325,11 @@ function resetSeries(room, maxRounds) {
   room.winners = [];
   room.race = buildRace(1);
 
+  for (const rec of room.playerRecords.values()) {
+    rec.money = INITIAL_MONEY;
+    rec.ready = false;
+    rec.eliminated = false;
+  }
   for (const player of room.players.values()) {
     player.money = INITIAL_MONEY;
     player.ready = false;
@@ -417,8 +409,8 @@ function startRace(room) {
 
 function checkAllReadyAndStart(room) {
   if (!room || room.phase !== 'betting') return;
-  const alivePlayers = Array.from(room.players.values()).filter((p) => !p.eliminated);
-  if (alivePlayers.length > 0 && alivePlayers.every((p) => Boolean(p.ready))) {
+  const activePlayers = Array.from(room.players.values());
+  if (activePlayers.length > 0 && activePlayers.every((p) => Boolean(p.ready))) {
     startRace(room);
   }
 }
@@ -439,15 +431,38 @@ io.on('connection', (socket) => {
     socket.join(room.id);
     socket.data.roomId = room.id;
 
-    room.players.set(socket.id, {
-      id: socket.id,
-      name: cleanName,
-      money: INITIAL_MONEY,
-      ready: false,
-      eliminated: false,
-    });
+    // 過去のレコードがあれば復元（抜けても残る）
+    let rec = room.playerRecords.get(cleanName);
+    if (!rec) {
+      rec = {
+        name: cleanName,
+        money: INITIAL_MONEY,
+        ready: false,
+        eliminated: false,
+      };
+      room.playerRecords.set(cleanName, rec);
+    } else {
+      // このラウンドで以前投票した馬券の playerId を新 socket.id に引き継ぐ
+      const oldId = rec.lastSocketId;
+      if (oldId) {
+        room.race.bets.forEach((b) => {
+          if (b.playerId === oldId) b.playerId = socket.id;
+        });
+      }
+    }
 
-    room.race.logs.push(`${cleanName} が入室しました。`);
+    rec.lastSocketId = socket.id;
+    const playerObj = {
+      id: socket.id,
+      name: rec.name,
+      money: rec.money,
+      ready: rec.ready,
+      eliminated: false,
+      _rec: rec,
+    };
+    room.players.set(socket.id, playerObj);
+
+    room.race.logs.push(`${cleanName} が入室しました（残高 ${rec.money.toLocaleString()} pts）。`);
     broadcastRoom(room);
   });
 
@@ -472,10 +487,11 @@ io.on('connection', (socket) => {
     if (!room || room.phase !== 'betting') return;
 
     const player = room.players.get(socket.id);
-    if (!player || player.eliminated) return;
+    if (!player) return;
 
     const betAmount = Math.floor(Number(amount || 0));
-    if (betAmount < 100 || player.money < betAmount) return;
+    const minAllowedMoney = -MAX_DEBT;
+    if (betAmount < 100 || player.money - betAmount < minAllowedMoney) return;
 
     const allowedTypes = ['win', 'place', 'quinella', 'trio', 'trifecta'];
     const betType = allowedTypes.includes(type) ? type : 'win';
@@ -510,11 +526,12 @@ io.on('connection', (socket) => {
       estOdds = Number(betType === 'win' ? h?.odds?.win : h?.odds?.place) || 1;
     }
 
-    // ここでは所持金を引くだけ。0 pts になってもまだゲームオーバーにしない！
     player.money -= betAmount;
-    if (player.money < 0) player.money = 0;
+    if (player._rec) player._rec.money = player.money;
 
+    const betId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
     room.race.bets.push({
+      id: betId,
       playerId: player.id,
       type: betType,
       horseId: targetHorseId,
@@ -540,14 +557,37 @@ io.on('connection', (socket) => {
     checkAllReadyAndStart(room);
   });
 
+  socket.on('bet:cancel', ({ betId } = {}) => {
+    const room = getRoomOfSocket(socket);
+    if (!room || room.phase !== 'betting') return;
+
+    const player = room.players.get(socket.id);
+    if (!player) return;
+
+    const idx = room.race.bets.findIndex((b) => b.id === betId && b.playerId === socket.id);
+    if (idx === -1) return;
+
+    const [removed] = room.race.bets.splice(idx, 1);
+    player.money += Number(removed.amount || 0);
+    if (player._rec) player._rec.money = player.money;
+
+    if (removed.type === 'win') room.race.totalWinPool = Math.max(0, room.race.totalWinPool - removed.amount);
+    if (removed.type === 'place') room.race.totalPlacePool = Math.max(0, room.race.totalPlacePool - removed.amount);
+
+    room.race.logs.push(`${player.name} が投票（${Number(removed.amount).toLocaleString()} pts）を取り消しました。`);
+    broadcastRoom(room);
+  });
+
   socket.on('player:setReady', ({ ready } = {}) => {
     const room = getRoomOfSocket(socket);
     if (!room || room.phase !== 'betting') return;
 
     const player = room.players.get(socket.id);
-    if (!player || player.eliminated) return;
+    if (!player) return;
 
     player.ready = Boolean(ready);
+    if (player._rec) player._rec.ready = player.ready;
+
     room.race.logs.push(
       `${player.name} が${player.ready ? '完了しました' : '完了を解除しました'}`
     );
@@ -565,9 +605,13 @@ io.on('connection', (socket) => {
     const room = getRoomOfSocket(socket);
     if (!room) return;
     const player = room.players.get(socket.id);
+    if (player?._rec) {
+      player._rec.money = player.money;
+      player._rec.ready = player.ready;
+    }
     room.players.delete(socket.id);
     if (player) {
-      room.race.logs.push(`${player.name} が退出しました。`);
+      room.race.logs.push(`${player.name} が退出しました（データは保持されます）。`);
     }
     broadcastRoom(room);
     checkAllReadyAndStart(room);
