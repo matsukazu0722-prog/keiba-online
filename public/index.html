@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keiba Online MVP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4">
+  <div class="max-w-6xl mx-auto space-y-4">
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-wide">Keiba Online MVP</h1>
+        <p id="raceMeta" class="text-xs text-slate-400">未接続</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="nameInput" class="bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm w-32" placeholder="名前" value="ゲスト" />
+        <input id="roomInput" class="bg-slate-800 border border-slate-700 rounded px-3 py-1.5 text-sm w-24" placeholder="部屋ID" value="1234" />
+        <button id="joinBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-1.5 rounded">入室</button>
+        <button id="startNowBtn" class="bg-amber-600 hover:bg-amber-500 text-white text-sm font-semibold px-3 py-1.5 rounded">即発走</button>
+      </div>
+    </header>
+
+    <section class="grid grid-cols-1 md:grid-cols-4 gap-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+        <div class="text-xs text-slate-400">フェーズ / 残り時間</div>
+        <div id="phaseTimer" class="text-2xl font-bold text-amber-400">-</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+        <div class="text-xs text-slate-400">自分の所持金</div>
+        <div id="myMoney" class="text-2xl font-bold text-emerald-400">-</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+        <div class="text-xs text-slate-400">単勝 / 複勝 売上</div>
+        <div id="pools" class="text-sm font-semibold mt-1">-</div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+        <div class="text-xs text-slate-400">参加者</div>
+        <div id="playersList" class="text-xs text-slate-300 mt-1 truncate">-</div>
+      </div>
+    </section>
+
+    <section class="bg-slate-900 border border-slate-800 rounded-xl p-3">
+      <canvas id="trackCanvas" width="1100" height="280" class="w-full rounded-lg bg-emerald-950 border border-emerald-800"></canvas>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-xl p-4 overflow-x-auto">
+        <h2 class="font-bold mb-3">出走表・個体値ランク</h2>
+        <table class="w-full text-xs text-left">
+          <thead class="text-slate-400 border-b border-slate-800">
+            <tr>
+              <th class="py-2">馬番/馬名</th>
+              <th>脚質</th>
+              <th>適性</th>
+              <th>調子</th>
+              <th>速/耐/力/瞬/根</th>
+              <th>単勝</th>
+              <th>複勝</th>
+            </tr>
+          </thead>
+          <tbody id="horsesBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+
+      <div class="space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+          <h2 class="font-bold">馬券購入</h2>
+          <select id="horseSelect" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm"></select>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="betType" class="bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm">
+              <option value="win">単勝（1着）</option>
+              <option value="place">複勝（3着内）</option>
+            </select>
+            <input id="betAmount" type="number" step="100" min="100" value="1000" class="bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm" />
+          </div>
+          <button id="betBtn" class="w-full bg-sky-600 hover:bg-sky-500 font-bold py-2 rounded text-sm">投票する</button>
+          <div id="resultBox" class="text-xs text-amber-300 space-y-1"></div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+          <h2 class="font-bold mb-2">実況・ログ</h2>
+          <ul id="logsList" class="text-xs text-slate-300 space-y-1 max-h-52 overflow-y-auto"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const socket = io();
+    let latestState = null;
+
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("trackCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function joinRoom() {
+      socket.emit("room:join", {
+        roomId: $("roomInput").value,
+        name: $("nameInput").value,
+      });
+    }
+
+    $("joinBtn").addEventListener("click", joinRoom);
+    $("startNowBtn").addEventListener("click", () => socket.emit("race:startNow"));
+    $("betBtn").addEventListener("click", () => {
+      socket.emit("bet:place", {
+        horseId: Number($("horseSelect").value),
+        type: $("betType").value,
+        amount: Number($("betAmount").value),
+      });
+    });
+
+    socket.on("room:timer", (t) => {
+      if (!latestState) return;
+      latestState.timer = t;
+      renderTimer();
+    });
+
+    socket.on("room:state", (state) => {
+      latestState = state;
+      render();
+    });
+
+    function renderTimer() {
+      const label = { betting: "投票中", racing: "レース中", result: "結果確定" }[latestState.phase] || latestState.phase;
+      $("phaseTimer").textContent = `${label} (${latestState.timer}s)`;
+    }
+
+    function render() {
+      const s = latestState;
+      renderTimer();
+      $("raceMeta").textContent = `Room: ${s.id} / 第${s.race.raceNo}R / ${s.race.surface}・${s.race.distanceType}（馬場:${s.race.conditionTrack}）`;
+      $("pools").textContent = `単 ${s.race.totalWinPool.toLocaleString()} / 複 ${s.race.totalPlacePool.toLocaleString()}`;
+
+      const me = s.players.find((p) => p.id === socket.id);
+      $("myMoney").textContent = me ? `${me.money.toLocaleString()} pt` : "-";
+      $("playersList").textContent = s.players.map((p) => `${p.name}(${p.money})`).join(", ") || "-";
+
+      const prevHorse = $("horseSelect").value;
+      $("horseSelect").innerHTML = s.race.horses
+        .map((h) => `<option value="${h.id}">${h.id}番 ${h.name}（単${h.odds.win} / 複${h.odds.place}）</option>`)
+        .join("");
+      if (prevHorse) $("horseSelect").value = prevHorse;
+
+      $("horsesBody").innerHTML = s.race.horses
+        .map((h) => {
+          const r = h.ranks;
+          return `<tr>
+            <td class="py-2 font-semibold">${h.id}. ${h.name}</td>
+            <td>${h.style}</td>
+            <td>${h.surfaceApt}/${h.distanceApt}</td>
+            <td>${h.condition}</td>
+            <td class="font-mono">${r.speed}/${r.stamina}/${r.power}/${r.accel}/${r.guts}</td>
+            <td class="text-amber-300 font-bold">${h.odds.win}x</td>
+            <td class="text-sky-300 font-bold">${h.odds.place}x</td>
+          </tr>`;
+        })
+        .join("");
+
+      $("logsList").innerHTML = [...s.race.logs].reverse().map((l) => `<li>・${l}</li>`).join("");
+
+      if (s.phase === "result" && s.payouts?.length) {
+        $("resultBox").innerHTML =
+          `<div class="font-bold">払戻結果</div>` +
+          s.payouts.map((p) => `<div>${p.name}: +${p.won} pt（残高 ${p.money}）</div>`).join("");
+      } else if (s.phase === "betting") {
+        $("resultBox").textContent = `現在の投票件数: ${s.race.betsCount}件`;
+      }
+
+      drawTrack(s.race.horses);
+    }
+
+    function drawTrack(horses) {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padX = 50;
+      const trackW = w - padX * 2;
+      const laneH = (h - 30) / horses.length;
+
+      // ゴールライン
+      ctx.strokeStyle = "rgba(255,255,255,0.6)";
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(padX + trackW, 10);
+      ctx.lineTo(padX + trackW, h - 10);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      horses.forEach((horse, i) => {
+        const y = 15 + i * laneH;
+        ctx.strokeStyle = "rgba(255,255,255,0.12)";
+        ctx.beginPath();
+        ctx.moveTo(padX, y + laneH);
+        ctx.lineTo(padX + trackW, y + laneH);
+        ctx.stroke();
+
+        const x = padX + Math.min(1, horse.progress / 1000) * trackW;
+        ctx.fillStyle = "#f8fafc";
+        ctx.beginPath();
+        ctx.arc(x, y + laneH / 2, 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 11px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(String(horse.id), x, y + laneH / 2);
+      });
+    }
+
+    joinRoom();
+  </script>
+</body>
+</html>
