@@ -116,19 +116,30 @@
               KEIBA ONLINE
             </h1>
             <span id="raceMetaBadge" class="text-[11px] sm:text-sm px-2 py-0.5 rounded bg-amber-400/15 border border-amber-400/40 text-amber-200 font-bold">
-              Room: ---- / 第1R / 芝・中距離
+              Room: ---- / 1/5R / 芝・中距離
             </span>
           </div>
         </div>
 
-        <div class="grid grid-cols-[1fr_5.5rem_auto] sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <input id="playerNameInput" type="text" maxlength="12" placeholder="名前"
-            class="min-w-0 sm:w-40 px-2.5 sm:px-3 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
+            class="w-28 sm:w-36 px-2.5 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
           <input id="roomCodeInput" type="text" maxlength="6" placeholder="Room"
-            class="w-full sm:w-28 px-2.5 sm:px-3 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
+            class="w-20 sm:w-24 px-2.5 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-sm font-mono-num text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400" />
+          <select id="maxRoundsSelect"
+            class="px-2.5 py-2 rounded-lg bg-[#0a0e14] border border-white/15 text-xs sm:text-sm font-bold text-amber-200 focus:outline-none focus:border-amber-400">
+            <option value="3">3ラウンド</option>
+            <option value="5" selected>5ラウンド</option>
+            <option value="7">7ラウンド</option>
+            <option value="10">10ラウンド</option>
+          </select>
           <button id="joinRoomBtn"
-            class="px-3.5 sm:px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap">
+            class="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm transition cursor-pointer whitespace-nowrap">
             入室
+          </button>
+          <button id="resetSeriesBtn" type="button"
+            class="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-slate-100 font-bold text-xs transition cursor-pointer whitespace-nowrap">
+            新シリーズ
           </button>
         </div>
       </div>
@@ -139,13 +150,13 @@
           <div id="moneyDisplay" class="font-mono-num text-sm sm:text-base font-extrabold text-amber-300">10,000 pts</div>
         </div>
         <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
-          <div class="text-[10px] sm:text-xs text-slate-400">プール（単/複）</div>
-          <div id="poolDisplay" class="font-mono-num text-xs sm:text-sm font-bold text-sky-300 mt-0.5">0 / 0</div>
+          <div class="text-[10px] sm:text-xs text-slate-400">ラウンド</div>
+          <div id="roundDisplay" class="font-mono-num text-sm sm:text-base font-extrabold text-sky-300">1 / 5 R</div>
         </div>
         <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
           <div class="text-[10px] sm:text-xs text-slate-400">進行状況</div>
           <div class="flex items-center gap-1.5 mt-0.5">
-            <span id="phaseBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] sm:text-xs">待機中</span>
+            <span id="phaseBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] sm:text-xs">完了待ち</span>
             <span id="readySummaryDisplay" class="font-mono-num text-xs sm:text-sm font-extrabold text-amber-200">0/0 完了</span>
           </div>
         </div>
@@ -161,6 +172,12 @@
         </div>
       </div>
     </header>
+
+    <!-- ゲームオーバーバナー -->
+    <div id="gameOverBanner" class="hidden rounded-2xl bg-rose-950/90 border border-rose-500/60 px-4 py-3 text-rose-100 font-bold text-sm flex items-center justify-between gap-3">
+      <span>💀 所持金が 0 pts になりました！あなたはゲームオーバーです（観戦中）。</span>
+      <span class="text-xs text-rose-300 shrink-0">新シリーズで復活</span>
+    </div>
 
     <!-- 実況コース -->
     <section class="newspaper-border rounded-2xl bg-[#11161f] overflow-hidden">
@@ -240,15 +257,11 @@
             class="w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200 disabled:opacity-40">
             完了（全員OKで発走）
           </button>
-
-          <p class="text-[11px] text-slate-400 leading-relaxed">
-            💡 制限時間はありません。投票したら「完了」を押してください。全員が完了するとレースが始まります。
-          </p>
         </div>
 
         <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
           <div class="flex items-center justify-between">
-            <div class="text-xs font-bold text-slate-300">ルーム参加者・完了状況</div>
+            <div class="text-xs font-bold text-slate-300">ランキング・完了状況</div>
             <span id="readyBadgeText" class="text-[11px] font-mono-num text-amber-300">0 / 0</span>
           </div>
           <div id="playersList" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-1.5 text-xs"></div>
@@ -302,38 +315,35 @@
   <div id="guideModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="newspaper-border rounded-2xl bg-[#141a24] max-w-lg w-full p-5 space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-amber-400/30 pb-2">
-        <h3 class="font-newspaper text-xl font-extrabold text-amber-300">はじめての KEIBA ONLINE ガイド</h3>
+        <h3 class="font-newspaper text-xl font-extrabold text-amber-300">ルール＆ガイド</h3>
         <button id="closeGuideBtn" type="button" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer">閉じる</button>
       </div>
       <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
-        <div class="p-3 rounded-xl bg-black/30 border border-white/10 space-y-1">
-          <div class="font-bold text-amber-300">① カードをタップして投票 → 「完了」を押す</div>
-          <p class="text-slate-300">制限時間はありません。投票したら<strong>「完了」</strong>ボタンを押してください。ルーム全員が完了すると自動でレースが始まります。</p>
-        </div>
-        <div class="p-3 rounded-xl bg-black/30 border border-white/10 space-y-1">
-          <div class="font-bold text-emerald-300">② 券種のちがい</div>
-          <ul class="list-disc pl-4 space-y-1 text-slate-300">
-            <li><strong>単勝：</strong> 1着を当てる</li>
-            <li><strong>複勝：</strong> 3着以内に入る馬を当てる</li>
-            <li><strong>三連単：</strong> 1着・2着・3着を<strong>順番通り</strong>当てる（3頭タップ）</li>
-          </ul>
-        </div>
+        <p>・所持金 <strong>10,000 pts</strong> スタート。投票するとその場で引かれ、外れた分はそのまま減ります。</p>
+        <p>・制限時間はなく、<strong>生存者全員が「完了」を押すと発走</strong>します。</p>
+        <p>・所持金が <strong>0 pts</strong> になると<strong>ゲームオーバー</strong>。</p>
+        <p>・最終ラウンド終了時点で、<strong>一番所持金が多い人の勝ち</strong>です。</p>
       </div>
     </div>
   </div>
 
-  <!-- 確定着順・払戻モーダル -->
+  <!-- 確定着順・払戻・最終結果モーダル -->
   <div id="resultModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
     <div class="newspaper-border rounded-2xl bg-[#141a24] max-w-md w-full p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-amber-400/30 pb-2">
-        <h3 class="font-newspaper text-xl font-extrabold text-amber-300">確定着順・払戻</h3>
+        <h3 id="resultModalTitle" class="font-newspaper text-xl font-extrabold text-amber-300">確定着順・払戻</h3>
         <button id="closeResultBtn" class="text-xs px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 cursor-pointer">閉じる</button>
       </div>
+      <div id="winnerBannerBox" class="hidden p-3 rounded-xl bg-amber-400/15 border border-amber-400/50 text-amber-200 font-bold text-sm"></div>
       <div id="finishOrderBox" class="space-y-1.5 text-sm"></div>
       <div class="border-t border-white/10 pt-3">
-        <div class="text-xs text-slate-400 mb-1.5">プレイヤー払戻</div>
+        <div class="text-xs text-slate-400 mb-1.5">プレイヤー払戻・残高</div>
         <div id="payoutsBox" class="space-y-1.5 text-xs"></div>
       </div>
+      <button id="modalResetSeriesBtn" type="button"
+        class="hidden w-full py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm cursor-pointer">
+        次のシリーズを始める（全員10,000 pts）
+      </button>
     </div>
   </div>
 
@@ -371,7 +381,7 @@
     let selectedHorseId = 1;
     let trifectaPicks = [1, 2, 3];
     let selectedBetType = 'win';
-    let lastResultRaceNo = null;
+    let lastModalKey = null;
 
     function getSavedName() {
       return localStorage.getItem('keiba_name') || `騎手${Math.floor(Math.random() * 90 + 10)}`;
@@ -392,7 +402,7 @@
       const o1 = Number(h1.odds?.win || 3);
       const o2 = Number(h2.odds?.win || 4);
       const o3 = Number(h3.odds?.win || 5);
-      return Math.max(6, Math.round(o1 * o2 * o3 * 0.55 * 10) / 10);
+      return Math.max(8, Math.round(o1 * o2 * o3 * 0.55 * 10) / 10);
     }
 
     function syncBetAmountInputs(value) {
@@ -410,65 +420,81 @@
     function joinRoom() {
       const name = ($('playerNameInput').value || getSavedName()).trim().slice(0, 12) || 'プレイヤー';
       const roomId = ($('roomCodeInput').value || getSavedRoom()).replace(/[^0-9A-Za-z]/g, '').slice(0, 6) || '7222';
+      const maxRounds = Number($('maxRoundsSelect').value || 5);
       localStorage.setItem('keiba_name', name);
       localStorage.setItem('keiba_room', roomId);
       $('playerNameInput').value = name;
       $('roomCodeInput').value = roomId;
       socket.emit('room:join', { roomId, name });
+      socket.emit('room:setMaxRounds', { maxRounds });
     }
 
     function render() {
       if (!roomState) return;
-      const { id, phase, players = [], race, payouts = [] } = roomState;
+      const { id, phase, maxRounds = 5, players = [], race, payouts = [], winners = [] } = roomState;
       const horses = race?.horses || [];
       const isDirt = race?.surface === 'ダート';
 
-      const readyCount = players.filter((p) => p.ready).length;
+      $('maxRoundsSelect').value = String(maxRounds);
+
+      const alivePlayers = players.filter((p) => !p.eliminated && p.money > 0);
+      const readyCount = alivePlayers.filter((p) => p.ready).length;
       const me = players.find((p) => p.id === socket.id);
+      const isGameOver = Boolean(me && (me.eliminated || me.money <= 0));
       const myReady = Boolean(me?.ready);
 
+      $('gameOverBanner').classList.toggle('hidden', !isGameOver);
+      $('gameOverBanner').classList.toggle('flex', isGameOver);
+
       $('trackContainer').className = `${isDirt ? 'track-dirt' : 'track-turf'} relative p-2 sm:p-3 space-y-1`;
-      $('raceMetaBadge').textContent = `Room: ${id} / 第${race.raceNo}R / ${race.surface}・${race.distanceType}`;
+      $('raceMetaBadge').textContent = `Room: ${id} / ${race.raceNo}/${maxRounds}R / ${race.surface}・${race.distanceType}`;
+      $('roundDisplay').textContent = `${race.raceNo} / ${maxRounds} R`;
       $('trackConditionText').textContent = `${race.surface}・${race.conditionTrack} / ${race.distanceType}`;
-      $('poolDisplay').textContent = `${Number(race.totalWinPool || 0).toLocaleString()} / ${Number(race.totalPlacePool || 0).toLocaleString()}`;
-      $('readySummaryDisplay').textContent = `${readyCount}/${players.length} 完了`;
-      $('readyBadgeText').textContent = `${readyCount} / ${players.length}`;
+      $('readySummaryDisplay').textContent = `${readyCount}/${alivePlayers.length} 完了`;
+      $('readyBadgeText').textContent = `${readyCount} / ${alivePlayers.length}`;
       $('playersCount').textContent = `${players.length}人`;
       $('betsCountLabel').textContent = `投票数: ${race.betsCount ?? 0}`;
-      $('moneyDisplay').textContent = `${Number(me ? me.money : 10000).toLocaleString()} pts`;
+      $('moneyDisplay').textContent = isGameOver
+        ? '0 pts (GAME OVER)'
+        : `${Number(me ? me.money : 10000).toLocaleString()} pts`;
 
       const phaseInfo = {
         betting: ['完了待ち', 'bg-emerald-500/20 text-emerald-300'],
         racing: ['レース中', 'bg-rose-500/25 text-rose-300'],
         result: ['確定', 'bg-amber-400/20 text-amber-200'],
+        finished: ['シリーズ終了', 'bg-purple-500/25 text-purple-200'],
       }[phase] || ['待機中', 'bg-slate-500/20 text-slate-300'];
 
       $('phaseBadge').textContent = phaseInfo[0];
       $('phaseBadge').className = `px-1.5 py-0.5 rounded font-bold text-[10px] sm:text-xs ${phaseInfo[1]}`;
 
-      const canBetOrReady = phase === 'betting';
-      $('startRaceBtn').disabled = !canBetOrReady;
-      if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').disabled = !canBetOrReady;
-      if ($('placeBetBtnMobile')) $('placeBetBtnMobile').disabled = !canBetOrReady;
+      const canBet = phase === 'betting' && !isGameOver;
+      $('startRaceBtn').disabled = phase !== 'betting';
+      if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').disabled = !canBet;
+      if ($('placeBetBtnMobile')) $('placeBetBtnMobile').disabled = !canBet;
 
-      const readyLabel = myReady ? '完了解除（待機中）' : '完了（全員OKで発走）';
-      const readyMobileLabel = myReady ? '解除' : '完了';
-      const readyClassDesktop = myReady
-        ? 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-emerald-500 text-slate-950 border-emerald-300 disabled:opacity-40'
-        : 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200 disabled:opacity-40';
-      const readyClassMobile = myReady
-        ? 'px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs whitespace-nowrap disabled:opacity-40'
-        : 'px-3 py-2 rounded-lg bg-amber-400 text-slate-950 font-black text-xs whitespace-nowrap disabled:opacity-40';
+      const readyLabel = isGameOver ? 'GAME OVER' : myReady ? '完了解除（待機中）' : '完了（全員OKで発走）';
+      const readyMobileLabel = isGameOver ? 'OUT' : myReady ? '解除' : '完了';
+      const readyClassDesktop = isGameOver
+        ? 'w-full py-2.5 rounded-xl font-black text-sm border bg-rose-950 text-rose-300 border-rose-500/50 opacity-70'
+        : myReady
+          ? 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-emerald-500 text-slate-950 border-emerald-300'
+          : 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200';
+      const readyClassMobile = isGameOver
+        ? 'px-3 py-2 rounded-lg bg-rose-950 text-rose-300 font-black text-xs whitespace-nowrap opacity-70'
+        : myReady
+          ? 'px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs whitespace-nowrap'
+          : 'px-3 py-2 rounded-lg bg-amber-400 text-slate-950 font-black text-xs whitespace-nowrap';
 
       if ($('readyBtnDesktop')) {
         $('readyBtnDesktop').textContent = readyLabel;
         $('readyBtnDesktop').className = readyClassDesktop;
-        $('readyBtnDesktop').disabled = !canBetOrReady;
+        $('readyBtnDesktop').disabled = phase !== 'betting' || isGameOver;
       }
       if ($('readyBtnMobile')) {
         $('readyBtnMobile').textContent = readyMobileLabel;
         $('readyBtnMobile').className = readyClassMobile;
-        $('readyBtnMobile').disabled = !canBetOrReady;
+        $('readyBtnMobile').disabled = phase !== 'betting' || isGameOver;
       }
 
       // コース描画
@@ -572,25 +598,50 @@
       if ($('selectedHorseLabelDesktop')) $('selectedHorseLabelDesktop').textContent = labelText;
       if ($('selectedHorseLabelMobile')) $('selectedHorseLabelMobile').textContent = labelText;
 
-      $('playersList').innerHTML = players.map((p) => `
-        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/30 border ${p.ready ? 'border-emerald-400/40' : 'border-white/10'}">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
+      // ランキング順に表示
+      const sortedPlayers = [...players].sort((a, b) => b.money - a.money);
+      $('playersList').innerHTML = sortedPlayers.map((p, i) => {
+        const dead = p.eliminated || p.money <= 0;
+        const statusBadge = dead
+          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-rose-500/25 text-rose-300 shrink-0">GAME OVER</span>`
+          : `<span class="px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
               p.ready ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/10 text-slate-400'
-            }">${p.ready ? '完了' : '待機'}</span>
-            <span class="truncate ${p.id === socket.id ? 'text-amber-300 font-bold' : 'text-slate-200'}">${p.name}</span>
+            }">${p.ready ? '完了' : '待機'}</span>`;
+
+        return `
+          <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/30 border ${dead ? 'border-rose-500/40 opacity-75' : p.ready ? 'border-emerald-400/40' : 'border-white/10'}">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-mono-num text-[10px] text-amber-300 font-bold">#${i + 1}</span>
+              ${statusBadge}
+              <span class="truncate ${p.id === socket.id ? 'text-amber-300 font-bold' : 'text-slate-200'}">${p.name}</span>
+            </div>
+            <span class="font-mono-num ${dead ? 'text-rose-300' : 'text-slate-200'} shrink-0">${Number(p.money).toLocaleString()} pts</span>
           </div>
-          <span class="font-mono-num text-slate-200 shrink-0">${Number(p.money).toLocaleString()} pts</span>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       const logs = [...(race.logs || [])].reverse();
       $('feedLog').innerHTML = logs.map((line) => `
         <div class="border-b border-white/5 pb-1 text-slate-300">${line}</div>
       `).join('');
 
-      if (phase === 'result' && lastResultRaceNo !== race.raceNo) {
-        lastResultRaceNo = race.raceNo;
+      const modalKey = `${phase}-${race.raceNo}`;
+      if ((phase === 'result' || phase === 'finished') && lastModalKey !== modalKey) {
+        lastModalKey = modalKey;
+        const isFinished = phase === 'finished';
+        $('resultModalTitle').textContent = isFinished
+          ? `最終結果（全${maxRounds}R終了）`
+          : `第${race.raceNo}R 確定着順・払戻`;
+
+        if (isFinished && winners.length > 0) {
+          $('winnerBannerBox').classList.remove('hidden');
+          $('winnerBannerBox').textContent = `🏆 優勝：${winners.map((w) => `${w.name}（${Number(w.money).toLocaleString()} pts）`).join(' / ')}`;
+          $('modalResetSeriesBtn').classList.remove('hidden');
+        } else {
+          $('winnerBannerBox').classList.add('hidden');
+          $('modalResetSeriesBtn').classList.add('hidden');
+        }
+
         const order = race.finishOrder || [];
         $('finishOrderBox').innerHTML = order.slice(0, 3).map((horseId, idx) => {
           const h = horses.find((x) => x.id === horseId);
@@ -605,9 +656,9 @@
 
         $('payoutsBox').innerHTML = payouts.map((p) => `
           <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/25 border border-white/10">
-            <span>${p.name}</span>
-            <span class="font-mono-num ${p.won > 0 ? 'text-emerald-300 font-bold' : 'text-slate-400'}">
-              ${p.won > 0 ? `+${Number(p.won).toLocaleString()} pts` : '払戻なし'}（残 ${Number(p.money).toLocaleString()}）
+            <span>${p.name} ${p.eliminated ? '<strong class="text-rose-400">[GAME OVER]</strong>' : ''}</span>
+            <span class="font-mono-num ${p.won > 0 ? 'text-emerald-300 font-bold' : 'text-rose-300'}">
+              ${p.won > 0 ? `+${Number(p.won).toLocaleString()}` : `-${Number(p.lost || 0).toLocaleString()}`} pts（残 ${Number(p.money).toLocaleString()}）
             </span>
           </div>
         `).join('');
@@ -708,9 +759,24 @@
 
     function toggleReady() {
       const me = roomState?.players?.find((p) => p.id === socket.id);
-      const nextReady = !Boolean(me?.ready);
-      socket.emit('player:setReady', { ready: nextReady });
+      if (!me || me.eliminated || me.money <= 0) return;
+      socket.emit('player:setReady', { ready: !Boolean(me.ready) });
     }
+
+    function resetSeries() {
+      const maxRounds = Number($('maxRoundsSelect').value || 5);
+      lastModalKey = null;
+      $('resultModal').classList.add('hidden');
+      $('resultModal').classList.remove('flex');
+      socket.emit('room:resetSeries', { maxRounds });
+    }
+
+    $('maxRoundsSelect').addEventListener('change', (e) => {
+      socket.emit('room:setMaxRounds', { maxRounds: Number(e.target.value) });
+    });
+
+    $('resetSeriesBtn').addEventListener('click', resetSeries);
+    $('modalResetSeriesBtn').addEventListener('click', resetSeries);
 
     $('openGuideBtn').addEventListener('click', () => {
       $('guideModal').classList.remove('hidden');
