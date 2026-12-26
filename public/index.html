@@ -143,10 +143,10 @@
           <div id="poolDisplay" class="font-mono-num text-xs sm:text-sm font-bold text-sky-300 mt-0.5">0 / 0</div>
         </div>
         <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10">
-          <div class="text-[10px] sm:text-xs text-slate-400">残り時間</div>
+          <div class="text-[10px] sm:text-xs text-slate-400">進行状況</div>
           <div class="flex items-center gap-1.5 mt-0.5">
-            <span id="phaseBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] sm:text-xs">投票中</span>
-            <span id="timerDisplay" class="font-mono-num text-sm sm:text-base font-extrabold text-white">45s</span>
+            <span id="phaseBadge" class="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold text-[10px] sm:text-xs">待機中</span>
+            <span id="readySummaryDisplay" class="font-mono-num text-xs sm:text-sm font-extrabold text-amber-200">0/0 完了</span>
           </div>
         </div>
         <div class="bg-[#0b0f16] rounded-lg px-2.5 sm:px-3 py-2 border border-white/10 flex items-center justify-between gap-1.5">
@@ -156,7 +156,7 @@
           </div>
           <button id="startRaceBtn"
             class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-[11px] sm:text-xs transition cursor-pointer whitespace-nowrap">
-            発走
+            強制発走
           </button>
         </div>
       </div>
@@ -188,7 +188,6 @@
           <div id="cardSelectionHint" class="text-[11px] text-amber-200 font-bold">単勝：1着を1頭タップ</div>
         </div>
 
-        <!-- 全画面共通：カード型グリッド -->
         <div id="entriesCardsGrid" class="p-2.5 sm:p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
       </section>
 
@@ -237,13 +236,21 @@
             </button>
           </div>
 
+          <button id="readyBtnDesktop" type="button"
+            class="w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200 disabled:opacity-40">
+            完了（全員OKで発走）
+          </button>
+
           <p class="text-[11px] text-slate-400 leading-relaxed">
-            💡 迷ったら「複勝（3着以内）」が初心者向け。三連単は1→2→3着を順番通りに3頭タップ！
+            💡 制限時間はありません。投票したら「完了」を押してください。全員が完了するとレースが始まります。
           </p>
         </div>
 
         <div class="newspaper-border rounded-2xl bg-[#141a24] p-3.5 sm:p-4 space-y-2">
-          <div class="text-xs font-bold text-slate-300">ルーム参加者残高</div>
+          <div class="flex items-center justify-between">
+            <div class="text-xs font-bold text-slate-300">ルーム参加者・完了状況</div>
+            <span id="readyBadgeText" class="text-[11px] font-mono-num text-amber-300">0 / 0</span>
+          </div>
           <div id="playersList" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-1.5 text-xs"></div>
         </div>
 
@@ -258,7 +265,7 @@
     </div>
   </div>
 
-  <!-- スマホ用 下部固定投票ドック -->
+  <!-- スマホ用 下部固定投票＆完了ドック -->
   <div class="xl:hidden fixed inset-x-0 bottom-0 z-40 bg-[#0d121a]/95 backdrop-blur-md border-t border-amber-400/35 px-2.5 pt-2 mobile-dock">
     <div class="max-w-3xl mx-auto space-y-1.5">
       <div class="flex items-center justify-between gap-1.5 text-xs">
@@ -279,10 +286,13 @@
         <input id="betAmountInputMobile" type="number" min="100" step="100" value="500" inputmode="numeric"
           class="min-w-0 px-2.5 py-2 rounded-lg bg-[#070a0f] border border-white/15 font-mono-num text-sm text-amber-300 focus:outline-none focus:border-amber-400" />
         <button type="button" data-stake="500" class="stake-chip px-2 py-2 rounded-lg bg-white/10 font-mono-num text-[11px] font-bold">+500</button>
-        <button type="button" data-stake="clear" class="stake-chip px-2 py-2 rounded-lg bg-white/5 text-[11px] text-slate-300">クリア</button>
         <button id="placeBetBtnMobile"
           class="px-3 py-2 rounded-lg bg-emerald-500 active:bg-emerald-400 disabled:opacity-40 text-slate-950 font-extrabold text-xs whitespace-nowrap">
-          投票確定
+          投票
+        </button>
+        <button id="readyBtnMobile" type="button"
+          class="px-3 py-2 rounded-lg bg-amber-400 active:bg-amber-300 disabled:opacity-40 text-slate-950 font-black text-xs whitespace-nowrap">
+          完了
         </button>
       </div>
     </div>
@@ -297,20 +307,16 @@
       </div>
       <div class="space-y-3 text-xs sm:text-sm text-slate-200 leading-relaxed">
         <div class="p-3 rounded-xl bg-black/30 border border-white/10 space-y-1">
-          <div class="font-bold text-amber-300">① カードをタップして選ぶ</div>
-          <p class="text-slate-300">出走カードを押すだけで選択できます。単勝・複勝は1頭、三連単は<strong>1着→2着→3着の順に3頭</strong>タップしてください（同じ馬を押すと解除）。</p>
+          <div class="font-bold text-amber-300">① カードをタップして投票 → 「完了」を押す</div>
+          <p class="text-slate-300">制限時間はありません。投票したら<strong>「完了」</strong>ボタンを押してください。ルーム全員が完了すると自動でレースが始まります。</p>
         </div>
         <div class="p-3 rounded-xl bg-black/30 border border-white/10 space-y-1">
           <div class="font-bold text-emerald-300">② 券種のちがい</div>
           <ul class="list-disc pl-4 space-y-1 text-slate-300">
-            <li><strong>単勝：</strong> 1着を当てる（初心者〜中級者向け）</li>
-            <li><strong>複勝：</strong> 3着以内に入る馬を当てる（一番当たりやすい）</li>
-            <li><strong>三連単：</strong> 1着・2着・3着を<strong>順番通り</strong>当てる（高配当・超難関）</li>
+            <li><strong>単勝：</strong> 1着を当てる</li>
+            <li><strong>複勝：</strong> 3着以内に入る馬を当てる</li>
+            <li><strong>三連単：</strong> 1着・2着・3着を<strong>順番通り</strong>当てる（3頭タップ）</li>
           </ul>
-        </div>
-        <div class="p-3 rounded-xl bg-black/30 border border-white/10 space-y-1">
-          <div class="font-bold text-sky-300">③ 予想の見方</div>
-          <p class="text-slate-300"><strong>能力（速/持/瞬/根）：</strong> スピード・スタミナ・瞬発力・根性のランク。コース（芝/ダート・馬場状態）との相性「◎/○/△」も重要です。</p>
         </div>
       </div>
     </div>
@@ -363,7 +369,7 @@
 
     let roomState = null;
     let selectedHorseId = 1;
-    let trifectaPicks = [1, 2, 3]; // [1着, 2着, 3着]
+    let trifectaPicks = [1, 2, 3];
     let selectedBetType = 'win';
     let lastResultRaceNo = null;
 
@@ -413,32 +419,57 @@
 
     function render() {
       if (!roomState) return;
-      const { id, phase, timer, players = [], race, payouts = [] } = roomState;
+      const { id, phase, players = [], race, payouts = [] } = roomState;
       const horses = race?.horses || [];
       const isDirt = race?.surface === 'ダート';
+
+      const readyCount = players.filter((p) => p.ready).length;
+      const me = players.find((p) => p.id === socket.id);
+      const myReady = Boolean(me?.ready);
 
       $('trackContainer').className = `${isDirt ? 'track-dirt' : 'track-turf'} relative p-2 sm:p-3 space-y-1`;
       $('raceMetaBadge').textContent = `Room: ${id} / 第${race.raceNo}R / ${race.surface}・${race.distanceType}`;
       $('trackConditionText').textContent = `${race.surface}・${race.conditionTrack} / ${race.distanceType}`;
       $('poolDisplay').textContent = `${Number(race.totalWinPool || 0).toLocaleString()} / ${Number(race.totalPlacePool || 0).toLocaleString()}`;
-      $('timerDisplay').textContent = `${Math.max(0, timer)}s`;
+      $('readySummaryDisplay').textContent = `${readyCount}/${players.length} 完了`;
+      $('readyBadgeText').textContent = `${readyCount} / ${players.length}`;
       $('playersCount').textContent = `${players.length}人`;
       $('betsCountLabel').textContent = `投票数: ${race.betsCount ?? 0}`;
-
-      const me = players.find((p) => p.id === socket.id);
       $('moneyDisplay').textContent = `${Number(me ? me.money : 10000).toLocaleString()} pts`;
 
       const phaseInfo = {
-        betting: ['投票中', 'bg-emerald-500/20 text-emerald-300'],
+        betting: ['完了待ち', 'bg-emerald-500/20 text-emerald-300'],
         racing: ['レース中', 'bg-rose-500/25 text-rose-300'],
         result: ['確定', 'bg-amber-400/20 text-amber-200'],
       }[phase] || ['待機中', 'bg-slate-500/20 text-slate-300'];
 
       $('phaseBadge').textContent = phaseInfo[0];
       $('phaseBadge').className = `px-1.5 py-0.5 rounded font-bold text-[10px] sm:text-xs ${phaseInfo[1]}`;
-      $('startRaceBtn').disabled = phase !== 'betting';
-      if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').disabled = phase !== 'betting';
-      if ($('placeBetBtnMobile')) $('placeBetBtnMobile').disabled = phase !== 'betting';
+
+      const canBetOrReady = phase === 'betting';
+      $('startRaceBtn').disabled = !canBetOrReady;
+      if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').disabled = !canBetOrReady;
+      if ($('placeBetBtnMobile')) $('placeBetBtnMobile').disabled = !canBetOrReady;
+
+      const readyLabel = myReady ? '完了解除（待機中）' : '完了（全員OKで発走）';
+      const readyMobileLabel = myReady ? '解除' : '完了';
+      const readyClassDesktop = myReady
+        ? 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-emerald-500 text-slate-950 border-emerald-300 disabled:opacity-40'
+        : 'w-full py-2.5 rounded-xl font-black text-sm border transition cursor-pointer bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-200 disabled:opacity-40';
+      const readyClassMobile = myReady
+        ? 'px-3 py-2 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs whitespace-nowrap disabled:opacity-40'
+        : 'px-3 py-2 rounded-lg bg-amber-400 text-slate-950 font-black text-xs whitespace-nowrap disabled:opacity-40';
+
+      if ($('readyBtnDesktop')) {
+        $('readyBtnDesktop').textContent = readyLabel;
+        $('readyBtnDesktop').className = readyClassDesktop;
+        $('readyBtnDesktop').disabled = !canBetOrReady;
+      }
+      if ($('readyBtnMobile')) {
+        $('readyBtnMobile').textContent = readyMobileLabel;
+        $('readyBtnMobile').className = readyClassMobile;
+        $('readyBtnMobile').disabled = !canBetOrReady;
+      }
 
       // コース描画
       const running = phase === 'racing';
@@ -470,7 +501,6 @@
           ? '単勝：1着を1頭タップ'
           : '複勝：3着以内を1頭タップ';
 
-      // カード型出走表（タップ選択）
       $('entriesCardsGrid').innerHTML = horses.map((h) => {
         const r = h.ranks || {};
         const triIdx = trifectaPicks.indexOf(h.id);
@@ -507,7 +537,6 @@
         `;
       }).join('');
 
-      // 三連単スロット表示
       const slotHtml = [0, 1, 2].map((idx) => {
         const hid = trifectaPicks[idx];
         const h = horses.find((x) => x.id === hid);
@@ -544,9 +573,14 @@
       if ($('selectedHorseLabelMobile')) $('selectedHorseLabelMobile').textContent = labelText;
 
       $('playersList').innerHTML = players.map((p) => `
-        <div class="flex items-center justify-between px-2.5 py-1.5 rounded bg-black/30 border border-white/10">
-          <span class="truncate ${p.id === socket.id ? 'text-amber-300 font-bold' : 'text-slate-200'}">${p.name}</span>
-          <span class="font-mono-num text-slate-200 shrink-0 ml-2">${Number(p.money).toLocaleString()} pts</span>
+        <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-black/30 border ${p.ready ? 'border-emerald-400/40' : 'border-white/10'}">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-black shrink-0 ${
+              p.ready ? 'bg-emerald-500/25 text-emerald-300' : 'bg-white/10 text-slate-400'
+            }">${p.ready ? '完了' : '待機'}</span>
+            <span class="truncate ${p.id === socket.id ? 'text-amber-300 font-bold' : 'text-slate-200'}">${p.name}</span>
+          </div>
+          <span class="font-mono-num text-slate-200 shrink-0">${Number(p.money).toLocaleString()} pts</span>
         </div>
       `).join('');
 
@@ -672,6 +706,12 @@
       });
     }
 
+    function toggleReady() {
+      const me = roomState?.players?.find((p) => p.id === socket.id);
+      const nextReady = !Boolean(me?.ready);
+      socket.emit('player:setReady', { ready: nextReady });
+    }
+
     $('openGuideBtn').addEventListener('click', () => {
       $('guideModal').classList.remove('hidden');
       $('guideModal').classList.add('flex');
@@ -684,6 +724,8 @@
     $('joinRoomBtn').addEventListener('click', joinRoom);
     if ($('placeBetBtnDesktop')) $('placeBetBtnDesktop').addEventListener('click', submitBet);
     if ($('placeBetBtnMobile')) $('placeBetBtnMobile').addEventListener('click', submitBet);
+    if ($('readyBtnDesktop')) $('readyBtnDesktop').addEventListener('click', toggleReady);
+    if ($('readyBtnMobile')) $('readyBtnMobile').addEventListener('click', toggleReady);
 
     $('startRaceBtn').addEventListener('click', () => {
       socket.emit('race:startNow');
@@ -710,12 +752,6 @@
     socket.on('room:state', (state) => {
       roomState = state;
       render();
-    });
-
-    socket.on('room:timer', (timer) => {
-      if (!roomState) return;
-      roomState.timer = timer;
-      $('timerDisplay').textContent = `${Math.max(0, timer)}s`;
     });
   </script>
 </body>
