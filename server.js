@@ -10,7 +10,7 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const TRACK_LENGTH = 1000;
 const INITIAL_MONEY = 10000;
-const MAX_DEBT = 10000; // 借金上限（-10,000 pts まで）
+const MAX_DEBT = 10000;
 const ALLOWED_ROUNDS = [3, 5, 7, 10];
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -78,6 +78,8 @@ function buildRace(raceNo) {
       power,
       progress: 0,
       finishedAt: null,
+      stunt: null, // 'back' | 'rocket' | 'freeze' | null
+      backCooldown: 0,
       odds: { win: 2.0, place: 1.2 },
     };
   });
@@ -122,8 +124,8 @@ function calcTrioOdds(horses, ids) {
   const h3 = horses.find((h) => h.id === ids[2]);
   const o1 = Number(h1?.odds?.win || 3);
   const o2 = Number(h2?.odds?.win || 4);
-  const o3 = Number(h3?.odds?.win || 5);
-  return Math.max(3.5, Math.round(o1 * o2 * o3 * 0.16 * 10) / 10);
+  const h3Odds = Number(h3?.odds?.win || 5);
+  return Math.max(3.5, Math.round(o1 * o2 * h3Odds * 0.16 * 10) / 10);
 }
 
 function calcTrifectaOdds(horses, ids) {
@@ -145,8 +147,8 @@ function getOrCreateRoom(roomId) {
       id: cleanId,
       phase: 'betting', // 'betting' | 'racing' | 'result' | 'finished'
       maxRounds: 5,
-      players: new Map(), // socketId -> playerRecord
-      playerRecords: new Map(), // name -> { name, money, ready, eliminated, lastSocketId }
+      players: new Map(),
+      playerRecords: new Map(),
       race: buildRace(1),
       payouts: [],
       winners: [],
@@ -173,7 +175,7 @@ function serializeRoom(room) {
     name: p.name,
     money: p.money,
     ready: Boolean(p.ready),
-    eliminated: false, // 借金システムのためゲームオーバーなし
+    eliminated: false,
   }));
 
   return {
@@ -250,10 +252,14 @@ function settleRace(room) {
       }
     }
 
+    bet.payout = payout;
+    bet.won = payout > 0;
+
     if (payout > 0) {
       const player = room.players.get(bet.playerId);
       if (player) {
         player.money += payout;
+        if (player._rec) player._rec.money = player.money;
         wonByPlayer.set(player.id, (wonByPlayer.get(player.id) || 0) + payout);
       }
     } else {
@@ -264,6 +270,10 @@ function settleRace(room) {
   for (const player of room.players.values()) {
     player.eliminated = false;
     player.ready = false;
+    if (player._rec) {
+      player._rec.ready = false;
+      player._rec.money = player.money;
+    }
   }
 
   room.payouts = Array.from(room.players.values()).map((p) => ({
@@ -295,6 +305,7 @@ function settleRace(room) {
 }
 
 function startNextRace(room) {
+  if (!room) return;
   if (room.nextRaceTimeout) {
     clearTimeout(room.nextRaceTimeout);
     room.nextRaceTimeout = null;
@@ -307,6 +318,7 @@ function startNextRace(room) {
   for (const player of room.players.values()) {
     player.ready = false;
     player.eliminated = false;
+    if (player._rec) player._rec.ready = false;
   }
   broadcastRoom(room);
 }
@@ -350,39 +362,67 @@ function startRace(room) {
   room.race.horses.forEach((h) => {
     h.progress = 0;
     h.finishedAt = null;
+    h.stunt = null;
+    h.backCooldown = 0;
   });
-  room.race.logs.push(`第${room.race.raceNo}/${room.maxRounds}R 発走！`);
+  room.race.logs.push(`第${room.race.raceNo}/${room.maxRounds}R 発走！カオスレース開幕！`);
   broadcastRoom(room);
 
   const startTime = Date.now();
+  let tickCount = 0;
+
   room.raceTimer = setInterval(() => {
+    tickCount++;
     let allFinished = true;
 
     for (const h of room.race.horses) {
       if (h.finishedAt !== null) continue;
       allFinished = false;
 
+      if (h.backCooldown > 0) h.backCooldown--;
+      h.stunt = null;
+
       const ratio = h.progress / TRACK_LENGTH;
       let styleBoost = 0;
-      if (h.style === '逃げ' && ratio < 0.55) styleBoost = 0.7;
-      if (h.style === '先行' && ratio >= 0.25 && ratio < 0.8) styleBoost = 0.5;
-      if (h.style === '差し' && ratio >= 0.55) styleBoost = 0.9;
-      if (h.style === '追込' && ratio >= 0.7) styleBoost = 1.4;
+      if (h.style === '逃げ' && ratio < 0.55) styleBoost = 0.6;
+      if (h.style === '先行' && ratio >= 0.25 && ratio < 0.8) styleBoost = 0.4;
+      if (h.style === '差し' && ratio >= 0.55) styleBoost = 0.8;
+      if (h.style === '追込' && ratio >= 0.7) styleBoost = 1.2;
 
-      const baseSpeed = 2.6 + (h.power - 12) * 0.05 + styleBoost;
-      const surge = Math.random() < 0.1 ? 2.4 : 0;
-      const fatigue = Math.random() < 0.08 ? -1.4 : 0;
-      const noise = (Math.random() - 0.48) * 3.8;
-      const step = Math.max(0.45, baseSpeed + noise + surge + fatigue);
+      let step = 2.4 + (h.power - 12) * 0.04 + styleBoost + (Math.random() - 0.49) * 4.4;
 
-      h.progress = Math.min(TRACK_LENGTH, h.progress + step);
-      if (h.progress >= TRACK_LENGTH) {
+      // ① ゴール手前（800〜995）で引き返す！
+      if (h.progress >= 800 && h.progress < 996 && h.backCooldown === 0 && Math.random() < 0.09) {
+        step = -(85 + Math.random() * 140);
+        h.stunt = 'back';
+        h.backCooldown = 14;
+        room.race.logs.push(`↩ ${h.id}番 ${h.name} がゴール手前で引き返した！！`);
+      }
+      // ② 終盤（600〜990）でロケット加速して一気にゴールへ！
+      else if (h.progress >= 580 && Math.random() < 0.065) {
+        step = 130 + Math.random() * 180;
+        h.stunt = 'rocket';
+        room.race.logs.push(`🚀 ${h.id}番 ${h.name} がロケット噴射で一気に突っ込む！`);
+      }
+      // ③ 謎の足踏み・逆走気味
+      else if (Math.random() < 0.05) {
+        step = -25 - Math.random() * 35;
+        h.stunt = 'freeze';
+      }
+
+      h.progress = Math.max(0, Math.min(TRACK_LENGTH, h.progress + step));
+
+      // ゴール到達（ただし一度引き返した直後は判定しない）
+      if (h.progress >= TRACK_LENGTH && h.stunt !== 'back') {
         h.finishedAt = Date.now() - startTime;
         room.race.finishOrder.push(h.id);
       }
     }
 
-    if (allFinished || room.race.finishOrder.length >= room.race.horses.length) {
+    // 念のため最大約40秒で強制ゴール確定（永遠に終わらないのを防止）
+    const forceFinish = tickCount >= 330;
+
+    if (allFinished || forceFinish || room.race.finishOrder.length >= room.race.horses.length) {
       clearInterval(room.raceTimer);
       room.raceTimer = null;
 
@@ -398,7 +438,7 @@ function startRace(room) {
       if (room.phase === 'result') {
         room.nextRaceTimeout = setTimeout(() => {
           startNextRace(room);
-        }, 8000);
+        }, 15000);
       }
       return;
     }
@@ -431,7 +471,6 @@ io.on('connection', (socket) => {
     socket.join(room.id);
     socket.data.roomId = room.id;
 
-    // 過去のレコードがあれば復元（抜けても残る）
     let rec = room.playerRecords.get(cleanName);
     if (!rec) {
       rec = {
@@ -442,7 +481,6 @@ io.on('connection', (socket) => {
       };
       room.playerRecords.set(cleanName, rec);
     } else {
-      // このラウンドで以前投票した馬券の playerId を新 socket.id に引き継ぐ
       const oldId = rec.lastSocketId;
       if (oldId) {
         room.race.bets.forEach((b) => {
@@ -474,6 +512,12 @@ io.on('connection', (socket) => {
     room.maxRounds = rounds;
     room.race.logs.push(`総ラウンド数が ${rounds}R に設定されました。`);
     broadcastRoom(room);
+  });
+
+  socket.on('room:nextRace', () => {
+    const room = getRoomOfSocket(socket);
+    if (!room || room.phase !== 'result') return;
+    startNextRace(room);
   });
 
   socket.on('room:resetSeries', ({ maxRounds } = {}) => {
@@ -538,6 +582,8 @@ io.on('connection', (socket) => {
       horses: targetHorses,
       amount: betAmount,
       odds: estOdds,
+      payout: null,
+      won: null,
     });
 
     if (betType === 'win') room.race.totalWinPool += betAmount;
